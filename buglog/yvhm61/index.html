@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>2019.03.21 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/buglog/yvhm61/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>2019.03.21</h1><div class="meta"><a href="/buglog/yvhm61/"><time datetime="2019-03-21">2019.03.21</time></a><a href="/?book=buglog">BUG日志</a></div><div class="full"><p>问题：Java本地打印new Date()时间有误</p>
+<p>原因：时区</p>
+<p>解决：用System.setProperties()设置不起作用，改用TimeZone.get...那个</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/buglog/qlucu2/"><small>← 更早</small>2019.03.15</a><a href="/buglog/kxeokp/"><small>更新 →</small>2019.03.27</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

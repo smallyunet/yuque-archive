@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>如何保证多线程有序执行 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/klgeyl/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>如何保证多线程有序执行</h1><div class="meta"><a href="/usualroad/klgeyl/"><time datetime="2019-07-21">2019.07.21</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>在同时启动的情况下，要保证有序执行，只能是让另外两个线程等待，一个执行完，再执行另外两个。</p>
+<pre><code>class Foo {
+
+    private volatile boolean first = false;
+    private volatile boolean second = false;
+
+    public Foo() {}
+
+    public void first(Runnable printFirst) throws InterruptedException {
+        // printFirst.run() outputs "first". Do not change or remove this line.
+        printFirst.run();
+        first = true;
+    }
+
+    public void second(Runnable printSecond) throws InterruptedException {
+        while (!first) {}
+        // printSecond.run() outputs "second". Do not change or remove this line.
+        printSecond.run();
+        second = true;
+    }
+
+    public void third(Runnable printThird) throws InterruptedException {
+        while (!second) {}
+        // printThird.run() outputs "third". Do not change or remove this line.
+        printThird.run();
+    }
+}</code></pre><p>似乎没有更好的办法（?）</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/ibfi6h/"><small>← 更早</small>Kafka流处理平台（简介）</a><a href="/usualroad/iicn11/"><small>更新 →</small>简单题：反转链表</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

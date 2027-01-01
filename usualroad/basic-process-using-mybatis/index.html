@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>使用MyBatis的基本流程 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/basic-process-using-mybatis/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>使用MyBatis的基本流程</h1><div class="meta"><a href="/usualroad/basic-process-using-mybatis/"><time datetime="2018-09-12">2018.09.12</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><p>参考：<a href="https://www.tutorialspoint.com/mybatis/mybatis_quick_guide.htm" rel="noopener noreferrer">https://www.tutorialspoint.com/mybatis/mybatis_quick_guide.htm</a></p>
+<h2>环境搭建</h2>
+<p>在MySQL中执行以下语句，建立对应表结构：</p>
+<pre><code><span class="hljs-keyword">CREATE TABLE</span> details.student(
+   ID <span class="hljs-type">int</span>(<span class="hljs-number">10</span>) <span class="hljs-keyword">NOT NULL</span> AUTO_INCREMENT,
+   NAME <span class="hljs-type">varchar</span>(<span class="hljs-number">100</span>) <span class="hljs-keyword">NOT NULL</span>,
+   BRANCH <span class="hljs-type">varchar</span>(<span class="hljs-number">255</span>) <span class="hljs-keyword">NOT NULL</span>,
+   PERCENTAGE <span class="hljs-type">int</span>(<span class="hljs-number">3</span>) <span class="hljs-keyword">NOT NULL</span>,
+   PHONE <span class="hljs-type">int</span>(<span class="hljs-number">11</span>) <span class="hljs-keyword">NOT NULL</span>,
+   EMAIL <span class="hljs-type">varchar</span>(<span class="hljs-number">255</span>) <span class="hljs-keyword">NOT NULL</span>,
+   <span class="hljs-keyword">PRIMARY KEY</span> (`ID`)
+);</code></pre><p>新建Maven工程，导入MyBatis和MySQL驱动依赖：</p>
+<pre><code><span class="hljs-tag">&lt;<span class="hljs-name">dependencies</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">dependency</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>org.mybatis<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>mybatis<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>3.4.6<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">dependency</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">dependency</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>mysql<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>mysql-connector-java<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>8.0.12<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">dependency</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">dependencies</span>&gt;</span></code></pre><h2>MyBatis配置</h2>
+<p>MyBatis允许通过多种方式配置，常用xml文件的形式。一般需要两个配置文件，主配置文件和映射配置文件。</p>
+<p>新建主配置文件，设置环境参数、映射文件路径等：</p>
+<p>src/main/resources/mybatis.xml</p>
+<pre><code><span class="hljs-meta">&lt;?xml version = <span class="hljs-string">"1.0"</span> encoding = <span class="hljs-string">"UTF-8"</span>?&gt;</span>
+<span class="hljs-meta">&lt;!DOCTYPE <span class="hljs-keyword">configuration</span> <span class="hljs-keyword">PUBLIC</span> <span class="hljs-string">"-//mybatis.org//DTD Config 3.0//EN"</span> <span class="hljs-string">"http://mybatis.org/dtd/mybatis-3-config.dtd"</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">configuration</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">environments</span> <span class="hljs-attr">default</span> = <span class="hljs-string">"development"</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">environment</span> <span class="hljs-attr">id</span> = <span class="hljs-string">"development"</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">transactionManager</span> <span class="hljs-attr">type</span> = <span class="hljs-string">"JDBC"</span>/&gt;</span>
+
+            <span class="hljs-tag">&lt;<span class="hljs-name">dataSource</span> <span class="hljs-attr">type</span> = <span class="hljs-string">"POOLED"</span>&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">property</span> <span class="hljs-attr">name</span> = <span class="hljs-string">"driver"</span> <span class="hljs-attr">value</span> = <span class="hljs-string">"com.mysql.jdbc.Driver"</span>/&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">property</span> <span class="hljs-attr">name</span> = <span class="hljs-string">"url"</span> <span class="hljs-attr">value</span> = <span class="hljs-string">"jdbc:mysql://localhost:3306/details"</span>/&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">property</span> <span class="hljs-attr">name</span> = <span class="hljs-string">"username"</span> <span class="hljs-attr">value</span> = <span class="hljs-string">"EXAMPLE_USER"</span>/&gt;</span>
+                <span class="hljs-tag">&lt;<span class="hljs-name">property</span> <span class="hljs-attr">name</span> = <span class="hljs-string">"password"</span> <span class="hljs-attr">value</span> = <span class="hljs-string">"EXAMPLE_PASSWORD"</span>/&gt;</span>
+            <span class="hljs-tag">&lt;/<span class="hljs-name">dataSource</span>&gt;</span>
+
+        <span class="hljs-tag">&lt;/<span class="hljs-name">environment</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">environments</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">mappers</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">mapper</span> <span class="hljs-attr">resource</span> = <span class="hljs-string">"mybatis/mapper.xml"</span>/&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">mappers</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">configuration</span>&gt;</span></code></pre><p>注意<code>&lt;dataSource&gt;</code>标签中对应自己的MySQL环境配置，<code>&lt;mapper&gt;</code>标签中传入的是映射配置文件的路径。</p>
+<p>新建映射配置文件，包含了一些操作配置：</p>
+<p>src/main/resources/mybatis/mapper.xml</p>
+<pre><code><span class="hljs-operator">&lt;</span>?xml version<span class="hljs-operator">=</span>"1.0" encoding<span class="hljs-operator">=</span>"UTF-8" ?<span class="hljs-operator">&gt;</span>
+<span class="hljs-operator">&lt;</span><span class="hljs-operator">!</span>DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd"<span class="hljs-operator">&gt;</span>
+<span class="hljs-operator">&lt;</span>mapper namespace<span class="hljs-operator">=</span>"Student"<span class="hljs-operator">&gt;</span>
+
+    <span class="hljs-operator">&lt;</span><span class="hljs-keyword">insert</span> id <span class="hljs-operator">=</span> "insert" parameterType <span class="hljs-operator">=</span> "Student"<span class="hljs-operator">&gt;</span>
+        <span class="hljs-keyword">INSERT INTO</span> STUDENT (NAME, BRANCH, PERCENTAGE, PHONE, EMAIL ) <span class="hljs-keyword">VALUES</span> (#{name}, #{branch}, #{percentage}, #{phone}, #{email});
+
+        <span class="hljs-operator">&lt;</span>selectKey keyProperty <span class="hljs-operator">=</span> "id" resultType <span class="hljs-operator">=</span> "int" <span class="hljs-keyword">order</span> <span class="hljs-operator">=</span> "AFTER"<span class="hljs-operator">&gt;</span>
+            <span class="hljs-keyword">select</span> last_insert_id() <span class="hljs-keyword">as</span> id
+        <span class="hljs-operator">&lt;</span><span class="hljs-operator">/</span>selectKey<span class="hljs-operator">&gt;</span>
+
+    <span class="hljs-operator">&lt;</span><span class="hljs-operator">/</span><span class="hljs-keyword">insert</span><span class="hljs-operator">&gt;</span>
+<span class="hljs-operator">&lt;</span><span class="hljs-operator">/</span>mapper<span class="hljs-operator">&gt;</span></code></pre><p>这里是一个插入操作，当插入涉及到自增的列时，需要使用<code>&lt;selectkey&gt;</code>标签返回SQL语句的执行结果。<code>&lt;mapper&gt;</code>上的命名空间参数用于程序寻找、使用对应操作。</p>
+<h2>使用MyBatis</h2>
+<p>新建Student实体类：</p>
+<p>src/main/java/Student.java</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Student</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> id;
+    <span class="hljs-keyword">private</span> String name;
+    <span class="hljs-keyword">private</span> String branch;
+    <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> percentage;
+    <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> phone;
+    <span class="hljs-keyword">private</span> String email;
+
+    <span class="hljs-comment">// 有参构造方法 ...</span>
+    <span class="hljs-comment">// getter和setter方法 ...</span>
+}</code></pre><p>新建场景类MyBatis，在其中使用MyBatis：</p>
+<p>src/main/java/MyBatis.java</p>
+<pre><code><span class="hljs-keyword">import</span> org.apache.ibatis.io.Resources;
+<span class="hljs-keyword">import</span> org.apache.ibatis.session.SqlSession;
+<span class="hljs-keyword">import</span> org.apache.ibatis.session.SqlSessionFactory;
+<span class="hljs-keyword">import</span> org.apache.ibatis.session.SqlSessionFactoryBuilder;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.Reader;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Mybatis</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> IOException {
+        <span class="hljs-comment">// 读取xml配置文件</span>
+        <span class="hljs-type">Reader</span> <span class="hljs-variable">reader</span> <span class="hljs-operator">=</span> Resources.getResourceAsReader(<span class="hljs-string">"mybatis.xml"</span>);
+        <span class="hljs-comment">// 使用配置文件构建SqlSessionFactory实例</span>
+        <span class="hljs-type">SqlSessionFactory</span> <span class="hljs-variable">sqlSessionFactory</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">SqlSessionFactoryBuilder</span>().build(reader);
+        <span class="hljs-comment">// SqlSession实例包含了几乎所有发起执行数据库操作的方法</span>
+        <span class="hljs-type">SqlSession</span> <span class="hljs-variable">session</span> <span class="hljs-operator">=</span> sqlSessionFactory.openSession();
+
+        <span class="hljs-comment">// 创建学生类</span>
+        <span class="hljs-type">Student</span> <span class="hljs-variable">student</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Student</span>(<span class="hljs-string">"Demo"</span>,<span class="hljs-string">"It"</span>, <span class="hljs-number">80</span>, <span class="hljs-number">0</span>, <span class="hljs-string">"demo@example.invalid"</span> );
+
+        <span class="hljs-comment">// 使用SqlSession实例插入数据，返回结果为影响记录条数</span>
+        <span class="hljs-type">int</span> <span class="hljs-variable">result</span> <span class="hljs-operator">=</span> session.insert(<span class="hljs-string">"Student.insert"</span>, student);
+        <span class="hljs-comment">// 打印结果</span>
+        System.out.println(<span class="hljs-string">"record inserted successfully, "</span> + result);
+        session.commit();
+        session.close();
+    }
+}</code></pre><p>执行MyBatis类主方法，程序会向数据库插入一条记录，并在控制台打印：</p>
+<pre><code>record inserted successfully, 1</code></pre></div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/rabbitmq-hello-world/"><small>← 更早</small>RabbitMQ的Hello World（Python）</a><a href="/usualroad/rabbitmq-load-balancing/"><small>更新 →</small>RabbitMQ的负载均衡（Python）</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

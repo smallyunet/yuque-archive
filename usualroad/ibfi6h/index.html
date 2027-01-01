@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Kafka流处理平台（简介） · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/ibfi6h/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Kafka流处理平台（简介）</h1><div class="meta"><a href="/usualroad/ibfi6h/"><time datetime="2019-06-02">2019.06.02</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><h4>目录</h4>
+<ul>
+<li>Kafka概念解析</li>
+<li>Kafka结构设计</li>
+<li>Kafka场景与应用</li>
+<li>Kafka高级特性</li>
+</ul>
+<h4>Kafka基本概念</h4>
+<ul>
+<li>Producer：消息和数据的生产者，向Kafka的一个topic发布消息的进程/代码/服务</li>
+<li>Consumer：消息和数据的消费者，订阅数据（Topic）并且处理其发布的消息的进程/代码/服务</li>
+<li>Consumer Group：逻辑概念，对于同一个topic，会广播给不同的group，一个group中，只有一个consumer可以消费该消息</li>
+<li>Broker：物理概念，Kafka集群中的每个Kafka节点</li>
+<li>Topic：逻辑概念，Kafka消息的类别，对数据进行区分、隔离</li>
+<li>Partition：物理概念，Kafka下数据存储的基本单元。一个Topic数据，会被分散储存到多个Partition，每一个Partition是有序的</li>
+<li>Replication：同一个Partition可能会有多个Replica，多个Replica之间数据是一样的</li>
+<li>Replication Leader：一个Partition的多个Replica上，需要一个Leader负责该Partition上与Producer和Consumer交互</li>
+<li>ReplicaManager：负责管理当前broker所有分区和副本的信息，处理KafkaController发起的一些请求，副本状态的切换、添加/读取消息等</li>
+</ul>
+<h4>更多Kafka的基本概念</h4>
+<p>Partition</p>
+<ul>
+<li>Partition：每一个Topic被切分为多个Partitions</li>
+<li>消费者数目少于或等于Partition的数目</li>
+<li>Broker Group中的每一个broker保存Topic的一个或多个Partitionx</li>
+<li>Consumer Group中的仅有一个Consumer读取Topic的一个或多个Partitions，并且是惟一的Consumer</li>
+</ul>
+<p>Replication</p>
+<ul>
+<li>当集群中有Broker挂掉的情况，系统可以主动地使Replicas提供服务</li>
+<li>系统默认设置每一个Topic的replication系数为1，可以在创建Topic时单独设置</li>
+<li>Replication的基本单位是Topic的Partition</li>
+<li>所有的读和写都从Leader进，Followers只是做备份</li>
+<li>Follower必须能够及时复制Leader的数据</li>
+<li>增加容错性与可扩展性</li>
+</ul>
+<h4>Kafka基本结构</h4>
+<ul>
+<li>Producer API</li>
+<li>Consumer API</li>
+<li>Strems API</li>
+<li>Connectors API</li>
+</ul>
+<h4>Kafka特点</h4>
+<ul>
+<li><p>分布式</p>
+</li>
+<li><p>多分区</p>
+</li>
+<li><p>多副本</p>
+</li>
+<li><p>多订阅者</p>
+</li>
+<li><p>基于Zookeeper调度</p>
+</li>
+<li><p>高性能</p>
+</li>
+<li><p>高吞吐量</p>
+</li>
+<li><p>低延迟</p>
+</li>
+<li><p>高并发</p>
+</li>
+<li><p>时间复杂度为O(1)</p>
+</li>
+<li><p>持久性与扩展性</p>
+</li>
+<li><p>数据可持久化</p>
+</li>
+<li><p>容错性</p>
+</li>
+<li><p>支持在线水平扩展</p>
+</li>
+<li><p>消息自动平衡</p>
+</li>
+</ul>
+<h4>Kafka应用场景</h4>
+<ul>
+<li>消息队列</li>
+<li>行为跟踪</li>
+<li>元信息监控</li>
+<li>日志收集</li>
+<li>流处理</li>
+<li>事件源</li>
+<li>持久性日志（commit log）</li>
+</ul>
+<h4>Kafka高级特性——消息事务</h4>
+<p>为什么要支持事务</p>
+<ul>
+<li>满足“读取-处理-写入”模式</li>
+<li>流处理需求的不断增强</li>
+<li>不准确的数据处理的容忍度</li>
+</ul>
+<p>数据传输的事务定义</p>
+<ul>
+<li>最多一次：消息不会被重复发送，最多被传输一次，但也有可能一次不传输</li>
+<li>最少一次：消息不会被漏发送，最少被传输一次，但也有可能被重复传输</li>
+<li>精确一次：不会被……</li>
+</ul>
+<p>事务保证</p>
+<ul>
+<li>内部重试问题：Procedure幂等处理</li>
+<li>多分区原子写入</li>
+</ul>
+<p>事务保证——避免僵尸实例</p>
+<ul>
+<li>每个事务Producer分配一个transcational.id，在进程重新启动时能够识别相同的Producer实例</li>
+<li>Kafka增加了一个与transactional.id相关的epoch，存储每个transactional.id内部元数据</li>
+<li>一旦epoch被触发，任何具有相同的transactional.id和…………</li>
+</ul>
+<h4>Kafka高级特性——零拷贝</h4>
+<p>简介</p>
+<ul>
+<li>网络传输持久性日志块</li>
+<li>Java Nio channel.transforTo()方法</li>
+<li>Linux sendfile系统调用</li>
+</ul>
+<p>文件传输到网络的公共数据路径</p>
+<ul>
+<li>操作系统将数据从磁盘读入到内核空间的页缓存</li>
+<li>应用程序将数据从内核空间读入到用户空间缓存中</li>
+<li>应用程序将数据写回到内核空间到scoket缓存中</li>
+<li>操作系统将数据从socket缓冲区复制到网卡缓冲区，以便将数据经网络发出</li>
+</ul>
+<p>零拷贝过程</p>
+<ul>
+<li>操作系统将数据从磁盘读入到内核空间的页缓存</li>
+<li>将数据的位置和长度的信息的描述符增加至内核空间（scoket缓冲区）</li>
+<li>操作系统将数据从内核拷贝到网卡缓冲区，一边讲数据经网络发出</li>
+</ul>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/ectd2z/"><small>← 更早</small>AKKA之Hello World（Scala）</a><a href="/usualroad/klgeyl/"><small>更新 →</small>如何保证多线程有序执行</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

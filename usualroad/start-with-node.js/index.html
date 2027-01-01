@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Node.js起步 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/start-with-node.js/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Node.js起步</h1><div class="meta"><a href="/usualroad/start-with-node.js/"><time datetime="2018-08-09">2018.08.09</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>Node为JavaScript提供了强大的后端服务处理能力。</p>
+<p>Node提供了4个内置模块net、dgram、http、https，分别用于处理TCP、UDP、HTTP、HTTPS请求。</p>
+<h2>创建HTTP服务器</h2>
+<p>只需要一些简单的代码，就能够创建一个可以响应HTTP请求的服务程序：</p>
+<pre><code><span class="hljs-keyword">var</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">'http'</span>)	<span class="hljs-comment">// 导入模块</span>
+<span class="hljs-comment">// 创建服务</span>
+http.<span class="hljs-title function_">createServer</span>(<span class="hljs-function">(<span class="hljs-params">req, res</span>) =&gt;</span> {
+	res.<span class="hljs-title function_">end</span>(<span class="hljs-string">'Hello World!\n'</span>)
+}).<span class="hljs-title function_">listen</span>(<span class="hljs-number">3000</span>, <span class="hljs-string">'127.0.0.1'</span>)
+<span class="hljs-comment">// 控制台打印提示</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">'Server running at http://127.0.0.1:3000/'</span>)</code></pre><p>浏览器访问 <code>http://localhost:3000</code> ，页面显示出“Hello World!”。http是Node内置的模块。</p>
+<p><code>createServer()</code>方法使用了回调，即将函数作为参数。在JavaScript中回调并不难理解，比如这样来定义一个函数：</p>
+<pre><code><span class="hljs-comment">// 定义函数，传入三个参数</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">doSomething</span>(<span class="hljs-params">params1, params2, callback</span>) {
+	<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`第一个参数为<span class="hljs-subst">${params1}</span>，第二个参数为<span class="hljs-subst">${params2}</span>`</span>)
+    <span class="hljs-comment">// 第三个参数如果是函数，则执行</span>
+	<span class="hljs-keyword">if</span> (callback &amp;&amp; <span class="hljs-keyword">typeof</span> <span class="hljs-title function_">callback</span>(callback) === <span class="hljs-string">'function'</span>) {
+		<span class="hljs-title function_">callback</span>()
+	}
+}
+<span class="hljs-comment">// 调用函数</span>
+<span class="hljs-title function_">doSomething</span>(<span class="hljs-string">'foo'</span>, <span class="hljs-string">'bar'</span>, <span class="hljs-function">() =&gt;</span> {<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">'hello'</span>)})</code></pre><p>程序会将<code>hello</code>打印到控制台。</p>
+<h2>使用Express</h2>
+<p><a href="https://expressjs.com/" rel="noopener noreferrer">Express</a>是Node的一个Web框架，类似Django于Python。</p>
+<p>执行下面语句全局安装Express生成器：</p>
+<pre><code>npm install express<span class="hljs-literal">-generator</span> <span class="hljs-literal">-g</span></code></pre><p>然后使用Express生成一个应用模板：</p>
+<pre><code>express myapp</code></pre><p>Express默认使用Jade模板引擎，如果想要最新的Pug，需要在<code>express</code>后面跟上参数<code>--view=pug</code>。</p>
+<p>进入<code>myapp</code>目录，执行<code>npm i</code>安装依赖。</p>
+<p>所有依赖模块安装之后，就可以执行<code>npm start</code>启动应用了，访问 <code>http://localhost:3000</code> ，可看到Express的默认输出。</p>
+<p>Express提供了很多强大的功能，比如<code>routing</code>可接收来自不同路径的<code>GET</code>或<code>POST</code>请求，并作出相应响应，或者丰富的<code>response</code>处理。</p>
+<p>打开<code>./routes/user.js</code>文件，在模块导出前加入这条路由规则：</p>
+<pre><code>router.<span class="hljs-title function_">get</span>(<span class="hljs-string">'/api'</span>, <span class="hljs-function">(<span class="hljs-params">req, res</span>) =&gt;</span> {
+	res.<span class="hljs-title function_">json</span>({<span class="hljs-string">"username"</span>: <span class="hljs-string">"smallyu"</span>, <span class="hljs-string">"career"</span>: <span class="hljs-string">"programmer"</span>})
+})</code></pre><p>访问 <code>http://localhost:3000/users/api</code> ，页面返回了json字符串。</p>
+<p>Express提供的这种便利，允许很轻松的构建REST API，这正契合微服务的理念。</p>
+<h2>使用mongoose</h2>
+<p>mongoose是一个优雅的mongodb对象建模工具，经常与Express结合使用。</p>
+<p>mongoose中有三个概念，Schemas、Models和Documents。Schemas为架构、概要，用来定义字段名称以及数据类型；Models即模型，对应数据库中的集合，根据Schemas创建；Documents是模型的实例，即文档，根据Models创建。</p>
+<p>执行命令安装mongoose：</p>
+<pre><code>npm install mongoose</code></pre><p>使用mongoose连接数据库：</p>
+<pre><code><span class="hljs-keyword">var</span> mongoose =<span class="hljs-built_in">require</span>(<span class="hljs-string">'mongoose'</span>)
+mongoose.<span class="hljs-title function_">connect</span>(<span class="hljs-string">'mongodb://localhost/test'</span>)</code></pre><p><code>mongoose</code>对象的<code>connection</code>属性可用于监听数据库的连接状态：</p>
+<pre><code><span class="hljs-keyword">var</span> db = mongoose.<span class="hljs-property">connection</span>
+db.<span class="hljs-title function_">on</span>(<span class="hljs-string">'error'</span>, <span class="hljs-function">() =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">"error"</span>))
+db.<span class="hljs-title function_">on</span>(<span class="hljs-string">'open'</span>, <span class="hljs-function">()=&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">"open"</span>))</code></pre><p>接着使用mongoose执行一些基本的操作：</p>
+<pre><code><span class="hljs-comment">// 定义一个Schema，名称为People</span>
+<span class="hljs-keyword">var</span> <span class="hljs-title class_">People</span> = <span class="hljs-keyword">new</span> mongoose.<span class="hljs-title class_">Schema</span>({
+	<span class="hljs-attr">name</span>: <span class="hljs-title class_">String</span>,
+	<span class="hljs-attr">age</span>: <span class="hljs-title class_">Number</span>
+})
+
+<span class="hljs-comment">// 根据People的架构新建一个Student模型，对应数据库中的集合</span>
+<span class="hljs-keyword">var</span> <span class="hljs-title class_">Student</span> = mongoose.<span class="hljs-title function_">model</span>(<span class="hljs-string">'Student'</span>, <span class="hljs-title class_">People</span>)
+
+<span class="hljs-comment">// 使用Student模型新建一个文档，对应数据库中的文档</span>
+<span class="hljs-keyword">var</span> smallyu = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Student</span>({<span class="hljs-attr">name</span>: <span class="hljs-string">"smallyu"</span>, <span class="hljs-attr">age</span>: <span class="hljs-number">101</span>})
+
+smallyu.<span class="hljs-title function_">save</span>()	<span class="hljs-comment">// 文档对象执行保存</span>
+
+<span class="hljs-title class_">Student</span>.<span class="hljs-title function_">find</span>(<span class="hljs-function">(<span class="hljs-params">err, res</span>) =&gt;</span> {	<span class="hljs-comment">// 模型对象执行查询</span>
+	<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(res)
+})</code></pre><p>要注意在mongoose中，Models和Documents都拥有操作数据库的API，分别执行对数据库的不同操作。</p>
+<p>Express中可根据需要使用mongoose，比如路由文件中根据REST API实现数据的持久化。</p>
+<h2>使用Socket.IO</h2>
+<p>Socket.IO经常与Web框架一起使用，因为需要客户端和服务端交互。</p>
+<p>执行命令安装Socket.IO模块：</p>
+<pre><code>npm install <span class="hljs-literal">--save</span> socket.io</code></pre><p>下面简单实现一下Socket.IO的使用，这里依赖了Express模块，用到了Express提供的<code>res.sendFile()</code>方法。当然也可以不用Express，而使用内置的<code>fs</code>模块读取文件，并把文件内容作为相应，像这样：</p>
+<pre><code><span class="hljs-keyword">var</span> fs = <span class="hljs-built_in">require</span>(<span class="hljs-string">'fs'</span>)	<span class="hljs-comment">// 导入模块</span>
+<span class="hljs-keyword">var</span> server = http.<span class="hljs-title function_">createServer</span>(<span class="hljs-function">(<span class="hljs-params">req, res</span>) =&gt;</span> {	<span class="hljs-comment">// 创建服务</span>
+    fs,<span class="hljs-title function_">readFile</span>(<span class="hljs-string">'./index.html'</span>, <span class="hljs-function">(<span class="hljs-params">err, data</span>) =&gt;</span> {	<span class="hljs-comment">// 读取文件</span>
+        res.<span class="hljs-title function_">end</span>(data)	<span class="hljs-comment">// 返回响应</span>
+    }).<span class="hljs-title function_">listen</span>(<span class="hljs-number">3000</span>, <span class="hljs-string">'127.0.0.1'</span>)
+})</code></pre><p>与之相比，Express要稍微简洁一点。这段是服务端的代码，渲染返回了<code>index.html</code>文件，并且监听Socket.IO的<code>connection</code>事件，即当服务端接收到连接请求，就执行其回调函数：</p>
+<pre><code><span class="hljs-comment">// 导入模块</span>
+<span class="hljs-keyword">var</span> app = <span class="hljs-built_in">require</span>(<span class="hljs-string">'express'</span>)()
+<span class="hljs-keyword">var</span> http = <span class="hljs-built_in">require</span>(<span class="hljs-string">'http'</span>).<span class="hljs-title class_">Server</span>(app)
+<span class="hljs-keyword">var</span> io = <span class="hljs-built_in">require</span>(<span class="hljs-string">'socket.io'</span>)(http)
+
+<span class="hljs-comment">// 响应文件</span>
+app.<span class="hljs-title function_">get</span>(<span class="hljs-string">'/'</span>, <span class="hljs-function">(<span class="hljs-params">req, res</span>) =&gt;</span> {
+	res.<span class="hljs-title function_">sendFile</span>(__dirname + <span class="hljs-string">'/index.html'</span>)
+})
+
+<span class="hljs-comment">// 每当接收到连接请求，打印文字</span>
+io.<span class="hljs-title function_">on</span>(<span class="hljs-string">'connection'</span>, <span class="hljs-function">(<span class="hljs-params">socket</span>) =&gt;</span> {
+	<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">'a user connected'</span>)
+})
+
+<span class="hljs-comment">// 监听3000端口</span>
+http.<span class="hljs-title function_">listen</span>(<span class="hljs-number">3000</span>, <span class="hljs-function">() =&gt;</span>
+	<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">'lisitening on 3000'</span>)
+)</code></pre><p>这是客户端<code>index.html</code>的代码：</p>
+<pre><code><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">"/socket.io/socket.io.js"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">script</span>&gt;</span><span class="language-javascript">
+      <span class="hljs-keyword">var</span> socket = <span class="hljs-title function_">io</span>();	<span class="hljs-comment">// 创建客户端对象</span>
+    </span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre><p>使用<code>node</code>命令执行服务端文件，每当访问 <code>http://localhost:3000</code> ，控制台都会打印出”a user connected“的消息。</p>
+<p>对上面的代码稍作更改，让客户端可以向服务端发送自定义请求。在服务端文件监听<code>connection</code>事件的回调函数中，添加对客户端事件的监听，整段代码像是这样：</p>
+<pre><code>io.<span class="hljs-title function_">on</span>(<span class="hljs-string">'connection'</span>, <span class="hljs-function">(<span class="hljs-params">socket</span>) =&gt;</span> {
+	<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">'a user connected'</span>)
+
+	<span class="hljs-comment">// 监听自定义事件，打印出全部数据</span>
+	socket.<span class="hljs-title function_">on</span>(<span class="hljs-string">'message'</span>, <span class="hljs-function">(<span class="hljs-params">socket</span>) =&gt;</span> <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(socket))
+})</code></pre><p>客户端代码需要做相应修改，让其能够向服务端发送请求：</p>
+<pre><code><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"box"</span>&gt;</span>发送请求<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>	<span class="hljs-comment">&lt;!-- 新增按钮 --&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">"/socket.io/socket.io.js"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">script</span>&gt;</span><span class="language-javascript">
+        <span class="hljs-keyword">var</span> socket = <span class="hljs-title function_">io</span>();
+
+	    <span class="hljs-comment">// 监听按钮事件</span>
+        <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'box'</span>).<span class="hljs-property">onclick</span> = <span class="hljs-function">() =&gt;</span> {
+        	<span class="hljs-comment">// 发送请求</span>
+            socket.<span class="hljs-title function_">emit</span>(<span class="hljs-string">'message'</span>, { <span class="hljs-attr">text</span>: <span class="hljs-string">'a message'</span> })
+        }
+    </span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre><p>重新执行服务端文件，每次点击页面按钮，控制台都会做出响应，打印出请求数据。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/start-to-use-react-router/"><small>← 更早</small>开始使用React Router</a><a href="/usualroad/building-a-restful-web-service/"><small>更新 →</small>使用Spring Boot构建RESTful网络服务</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

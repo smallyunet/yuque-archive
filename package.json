@@ -1,0 +1,1 @@
+{"name":"yuque-archive","private":true,"type":"module","scripts":{"build":"node build.mjs","check":"node check.mjs"},"dependencies":{"highlight.js":"^11.13.0","marked":"^16.4.2","sanitize-html":"^2.19.0"}}

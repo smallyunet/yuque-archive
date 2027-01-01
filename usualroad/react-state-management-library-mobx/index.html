@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>React状态管理库Mobx · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/react-state-management-library-mobx/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>React状态管理库Mobx</h1><div class="meta"><a href="/usualroad/react-state-management-library-mobx/"><time datetime="2018-08-19">2018.08.19</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>Mobx和Redux相似，是状态管理工具。Mobx本身和React无关，但也提供了React绑定库。与Redux相比，Mobx更像是为React而生。</p>
+<h2>要做什么</h2>
+<p>做一个非常简单的计算器，只需要可以计算加法。页面上有两个输入框，要求计算结果可以实时响应用户的输入，即在输入框输入数字，后面立即显示计算结果。</p>
+<h2>环境准备</h2>
+<p>安装Moxb模块：</p>
+<pre><code>npm install mobx <span class="hljs-literal">--save</span>
+npm install mobx<span class="hljs-literal">-react</span> <span class="hljs-literal">--save</span></code></pre><p>安装支持装饰器的mobx preset：</p>
+<pre><code>npm install <span class="hljs-literal">--save-dev</span> babel<span class="hljs-literal">-preset-mobx</span></code></pre><p>运行eject命令弹出配置：</p>
+<pre><code>npm run eject</code></pre><p>在package.json中配置preset：</p>
+<pre><code><span class="hljs-attr">"babel"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"presets"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">"react-app"</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-string">"mobx"</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre><h2>未使用Mobx</h2>
+<p>代码似乎比较简单，先导入模块：</p>
+<pre><code><span class="hljs-keyword">import</span> <span class="hljs-title class_">React</span> <span class="hljs-keyword">from</span> <span class="hljs-string">'react'</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">ReactDOM</span> <span class="hljs-keyword">from</span> <span class="hljs-string">'react-dom'</span></code></pre><p>把渲染函数写出来：</p>
+<pre><code><span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">App</span> /&gt;</span></span>, <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>))</code></pre><p>然后写App组件的内容，定义：</p>
+<pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">App</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">React.Component</span>{
+
+}</code></pre><p>构造函数初始化状态，一共三个属性：</p>
+<pre><code><span class="hljs-title function_">constructor</span>(<span class="hljs-params"></span>) {
+	<span class="hljs-variable language_">super</span>()
+	<span class="hljs-variable language_">this</span>.<span class="hljs-property">state</span> = {
+		<span class="hljs-attr">num1</span>: <span class="hljs-number">0</span>,
+		<span class="hljs-attr">num2</span>: <span class="hljs-number">0</span>,
+		<span class="hljs-attr">sum</span>: <span class="hljs-number">0</span>
+	}
+}</code></pre><p><code>inputHandler()</code>是input事件的处理函数，这里使用受控组件来获取数据：</p>
+<pre><code><span class="hljs-title function_">inputHandler</span>(<span class="hljs-params">event</span>) {
+	<span class="hljs-variable language_">this</span>.<span class="hljs-title function_">setState</span>({
+		[event.<span class="hljs-property">target</span>.<span class="hljs-property">id</span>]: event.<span class="hljs-property">target</span>.<span class="hljs-property">value</span>,
+		<span class="hljs-attr">sum</span>: <span class="hljs-built_in">parseInt</span>(<span class="hljs-variable language_">this</span>.<span class="hljs-property">state</span>.<span class="hljs-property">num1</span>) + <span class="hljs-built_in">parseInt</span>(<span class="hljs-variable language_">this</span>.<span class="hljs-property">state</span>.<span class="hljs-property">num2</span>)
+	})
+}</code></pre><p>使用计算属性根据输入，更新相应的属性值，并计算更新sum的值。最后是渲染到页面的内容：</p>
+<pre><code><span class="hljs-title function_">render</span>(<span class="hljs-params"></span>) {
+	<span class="hljs-keyword">return</span> (
+		<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">onChange</span>=<span class="hljs-string">{this.inputHandler.bind(this)}</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"num1"</span> /&gt;</span>
+			+ <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">onChange</span>=<span class="hljs-string">{this.inputHandler.bind(this)}</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"num2"</span> /&gt;</span>
+			= {this.state.sum}
+		<span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+	)
+}</code></pre><p>代码就这么多，运行程序试一下效果吧！</p>
+<p>没错，程序是错的，React官方的<a href="https://reactjs.org/docs/state-and-lifecycle.html#state-updates-may-be-asynchronous" rel="noopener noreferrer">文档</a>里明确指出，页面的渲染值不应该依赖状态，因为状态的更新是异步的。</p>
+<p>解决这个问题也很简单，将<code>setState()</code>的传入参数改为函数即可。对<code>inputHandler()</code>做一些修改：</p>
+<pre><code><span class="hljs-title function_">inputHandler</span>(<span class="hljs-params">e</span>) {
+	<span class="hljs-variable language_">this</span>.<span class="hljs-title function_">setState</span>({
+		[e.<span class="hljs-property">target</span>.<span class="hljs-property">id</span>]: e.<span class="hljs-property">target</span>.<span class="hljs-property">value</span>,
+	})
+	<span class="hljs-variable language_">this</span>.<span class="hljs-title function_">setState</span>(<span class="hljs-function"><span class="hljs-params">state</span> =&gt;</span> ({
+		<span class="hljs-attr">sum</span>: <span class="hljs-built_in">parseInt</span>(state.<span class="hljs-property">num1</span>) + <span class="hljs-built_in">parseInt</span>(state.<span class="hljs-property">num2</span>)
+	}))
+}</code></pre><p>现在的程序就能实现功能了。</p>
+<h2>使用了Mobx</h2>
+<p>与未使用Mobx相比，使用Mobx最大的不同就是将状态从组件中抽离出来单独管理，这也正是状态管理库的初衷。</p>
+<p>首先导入模块：</p>
+<pre><code><span class="hljs-keyword">import</span> { observer } <span class="hljs-keyword">from</span> <span class="hljs-string">'mobx-react'</span>
+<span class="hljs-keyword">import</span> { observable, computed, action } <span class="hljs-keyword">from</span> <span class="hljs-string">'mobx'</span>;</code></pre><p>创建状态类，再由类生成对象：</p>
+<pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">Data</span> {
+  @observable num1 = <span class="hljs-number">0</span>
+  @observable num2 = <span class="hljs-number">0</span>
+  @computed <span class="hljs-keyword">get</span> <span class="hljs-title function_">sum</span>() {
+    <span class="hljs-keyword">return</span> <span class="hljs-variable language_">this</span>.<span class="hljs-property">num1</span> + <span class="hljs-variable language_">this</span>.<span class="hljs-property">num2</span>
+  }
+}
+
+<span class="hljs-keyword">const</span> store = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Data</span>()</code></pre><p>因为装饰器用于类，所以首先定义类，再实例化出对象。这里的store不像Redux中的store，拥有一些内置方法。Mobx中的action不需要dispatch。</p>
+<p><code>@observable</code>装饰器标识一个可监听的对象，<code>@computed</code>装饰器会自动计算监听对象的动作，与Vue.js的计算属性有相似之处。</p>
+<p>在渲染函数中，就得将store传入组件：</p>
+<pre><code><span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">App</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{store}</span> /&gt;</span></span>, <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>))</code></pre><p>在App中使用store：</p>
+<pre><code>@observer
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">App2</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">React.Component</span>{
+  <span class="hljs-title function_">inputHandler</span>(<span class="hljs-params">e</span>) {
+    store[e.<span class="hljs-property">target</span>.<span class="hljs-property">id</span>] = <span class="hljs-built_in">parseInt</span>(e.<span class="hljs-property">target</span>.<span class="hljs-property">value</span>)
+  }
+
+  <span class="hljs-title function_">render</span>(<span class="hljs-params"></span>) {
+    <span class="hljs-keyword">return</span> (
+      <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">onChange</span>=<span class="hljs-string">{this.inputHandler.bind(this)}</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"num1"</span> /&gt;</span>
+        + <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">onChange</span>=<span class="hljs-string">{this.inputHandler.bind(this)}</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"num2"</span> /&gt;</span>
+        = {this.props.value.sum}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+    )
+  }
+}</code></pre><p><code>@observer</code>装饰器来自<code>mobx-react</code>模块，用于将React组件变成响应式组件。</p>
+<p>组件内容除了不再初始化状态，以及调用属性的位置不同，与不使用Mobx差异不大。其实这正说明了Mobx的简单易用。</p>
+<p>如果将Mobx与Redux做对比，Redux就要繁琐一些了，Redux中store、reducer、action缺一不可。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/run-a-linux-system-with-docker/"><small>← 更早</small>用Docker运行一个Linux系统</a><a href="/usualroad/using-thymeleaf-in-spring-boot/"><small>更新 →</small>在Spring Boot中使用Thymeleaf</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

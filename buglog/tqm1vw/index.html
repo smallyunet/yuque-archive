@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>2019.03.29 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/buglog/tqm1vw/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>2019.03.29</h1><div class="meta"><a href="/buglog/tqm1vw/"><time datetime="2019-03-30">2019.03.30</time></a><a href="/?book=buglog">BUG日志</a></div><div class="full"><p>问题：一段逻辑错误</p>
+<p>描述：</p>
+<pre><code>布尔类型 flag = false
+循环开始
+	flag = 字符串1和字符串2是否相等 ？
+循环结束</code></pre><p>原意是当循环中出现匹配项时，修改flag为ture，方便在循环结束后知晓循环内的匹配情况。</p>
+<p>看出问题了吗？</p>
+<p>很低级的错误，匹配不到时，flag =false，也就是flag的值将会已最后一次匹配的结果为准</p>
+<p>解决：</p>
+<pre><code>布尔类型 flag = false
+循环开始
+	if (字符串1和字符串2是否相等)
+  	flag = true
+    后续操作
+循环结束</code></pre></div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/buglog/fizy05/"><small>← 更早</small>2019.03.28</a><a href="/buglog/hq1gic/"><small>更新 →</small>2019.03.30</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

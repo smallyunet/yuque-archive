@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>React中的Context · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/context-in-react/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>React中的Context</h1><div class="meta"><a href="/usualroad/context-in-react/"><time datetime="2018-08-12">2018.08.12</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><h2>未使用Context</h2>
+<p>Context提供了层级组件间传值的方式，对于嵌套层级较深的组件，不需要再层层传递属性。</p>
+<p>比如有这样三个组件，页面渲染了<code>Father</code>组件，<code>Father</code>组件引用了<code>Middel</code>组件，<code>Middle</code>组件引用了<code>Son</code>组件。于是，最终页面渲染出了<code>Son</code>组件的内容：</p>
+<pre><code><span class="hljs-comment">// 父组件</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Father</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Middle</span> /&gt;</span></span>
+)
+
+<span class="hljs-comment">// 中间件</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Middle</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Son</span> /&gt;</span></span>
+)
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Son</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>子组件<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>
+)
+
+<span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Father</span> /&gt;</span></span>,
+    <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>)
+);</code></pre><p>现在，如果想要从<code>Father</code>组件传值给<code>Son</code>，更改<code>Father</code>组件的内容，为<code>Middle</code>增加一个属性：</p>
+<pre><code>&lt;<span class="hljs-title class_">Middle</span> value=<span class="hljs-string">"foo"</span> /&gt;</code></pre><p>修改<code>Son</code>组件，接收属性值并打印：</p>
+<pre><code><span class="hljs-keyword">const</span> <span class="hljs-title function_">Son</span> = props =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>子组件 {props.value}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>
+)</code></pre><p>仅做此修改显然是不行的，<code>Son</code>组件不可能接收到值，这很容易理解。想要实现效果，必须在<code>Middle</code>组件中加一个属性用于传递，于是，修改后的完整代码像这样：</p>
+<pre><code><span class="hljs-keyword">const</span> <span class="hljs-title function_">Father</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Middle</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"foo"</span> /&gt;</span></span>
+)
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Middle</span> = props =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Son</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{props.value}</span> /&gt;</span></span>
+)
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Son</span> = props =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>子组件 {props.value}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>
+)
+
+<span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Father</span> /&gt;</span></span>,
+	<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>)
+);</code></pre><p><code>Middle</code>组件仅仅为了将父组件的属性传递给子组件，就必须在自己的属性列表中增加<code>value</code>属性，此外无其它意义。如果组件嵌套多层，这就是一个亟待解决的问题。</p>
+<p>Context正是优质的解决方案。</p>
+<h2>使用了Context</h2>
+<p>回到最初的代码，与下面的示例做对比：</p>
+<pre><code><span class="hljs-comment">// 创建Context组件</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">ValueContext</span> = <span class="hljs-title class_">React</span>.<span class="hljs-title function_">createContext</span>()
+
+<span class="hljs-comment">// 父组件中使用了Provider</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Father</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">ValueContext.Provider</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"foo"</span>&gt;</span>
+		<span class="hljs-tag">&lt;<span class="hljs-name">Middle</span> /&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">ValueContext.Provider</span>&gt;</span></span>
+)
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Middle</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Son</span>  /&gt;</span></span>
+)
+
+<span class="hljs-comment">// 子组件中使用了Consumer</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Son</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">ValueContext.Consumer</span>&gt;</span>
+		{value =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>子组件 {value}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>}
+	<span class="hljs-tag">&lt;/<span class="hljs-name">ValueContext.Consumer</span>&gt;</span></span>
+)
+
+<span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Father</span> /&gt;</span></span>,
+	<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>)
+);</code></pre><p>可见，Context本身也是一个组件，<code>createContext()</code>创建了一个Context组件，然后分别在父子组件中调用Provider和Consumer。使用Context组件，<code>Middle</code>无需任何更改。</p>
+<h2>高阶组件与Context</h2>
+<p>如果频繁使用<code>Context.Consumer</code>，显得有些繁琐，可以使用高阶组件让这一操作变得简洁：</p>
+<pre><code><span class="hljs-keyword">const</span> <span class="hljs-title class_">ValueContext</span> = <span class="hljs-title class_">React</span>.<span class="hljs-title function_">createContext</span>(<span class="hljs-string">'bar'</span>)
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Father</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">ValueContext.Provider</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"foo"</span>&gt;</span>
+		<span class="hljs-tag">&lt;<span class="hljs-name">Middle</span> /&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">ValueContext.Provider</span>&gt;</span></span>
+)
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Middle</span> = (<span class="hljs-params"></span>) =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Son</span>  /&gt;</span></span>
+)
+
+<span class="hljs-keyword">let</span> <span class="hljs-title function_">Son</span> = props =&gt; (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>子组件 {props.value}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>
+)
+
+<span class="hljs-comment">// 定义WithValue函数，返回一个组件</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">WithValue</span> = <span class="hljs-title class_">Component</span> =&gt; <span class="hljs-function">() =&gt;</span> (
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">ValueContext.Consumer</span>&gt;</span>
+		{value =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">Component</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{value}</span> /&gt;</span>}
+	<span class="hljs-tag">&lt;/<span class="hljs-name">ValueContext.Consumer</span>&gt;</span></span>
+)
+
+<span class="hljs-comment">// 高阶组件进行处理</span>
+<span class="hljs-title class_">Son</span> = <span class="hljs-title class_">WithValue</span>(<span class="hljs-title class_">Son</span>)
+
+<span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(
+	<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Father</span> /&gt;</span></span>,
+	<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>)
+);</code></pre><p>这里定义了一个处理函数<code>WithValue()</code>，接收一个组件，将Context中的属性赋予该组件，并返回。</p>
+<p>这样，每当想要使用<code>value</code>属性，只要调用<code>WithValue()</code>函数进行处理即可。</p>
+<h2>装饰器与高阶组件</h2>
+<p>结合装饰器可以更加优雅的使用高阶组件。</p>
+<p>因为JavaSctipt中的装饰器不允许修饰函数，所以需要将<code>Son</code>组件更改为class形式：</p>
+<pre><code><span class="hljs-keyword">import</span> <span class="hljs-title class_">React</span> <span class="hljs-keyword">from</span> <span class="hljs-string">'react'</span>
+<span class="hljs-keyword">import</span> <span class="hljs-title class_">ReactDOM</span> <span class="hljs-keyword">from</span> <span class="hljs-string">'react-dom'</span>
+
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">ValueContext</span> = <span class="hljs-title class_">React</span>.<span class="hljs-title function_">createContext</span>(<span class="hljs-string">"bar"</span>);
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Father</span> = (<span class="hljs-params"></span>) =&gt; (
+  <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">ValueContext.Provider</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"foo"</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">Middle</span> /&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">ValueContext.Provider</span>&gt;</span></span>
+);
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Middle</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Son</span> /&gt;</span></span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">WithValue</span> = <span class="hljs-title class_">Component</span> =&gt; <span class="hljs-function">() =&gt;</span> (
+  <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">ValueContext.Consumer</span>&gt;</span>
+    {value =&gt; <span class="hljs-tag">&lt;<span class="hljs-name">Component</span> <span class="hljs-attr">value</span>=<span class="hljs-string">{value}</span> /&gt;</span>}
+  <span class="hljs-tag">&lt;/<span class="hljs-name">ValueContext.Consumer</span>&gt;</span></span>
+);
+
+@<span class="hljs-title class_">WithValue</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Son</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">React.Component</span> {
+  <span class="hljs-title function_">constructor</span>(<span class="hljs-params">props</span>) {
+    <span class="hljs-variable language_">super</span>(props);
+  }
+
+  <span class="hljs-title function_">render</span>(<span class="hljs-params"></span>) {
+    <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>子组件 {this.props.value}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>;
+  }
+}
+
+<span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(<span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Father</span> /&gt;</span></span>, <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">"root"</span>));</code></pre><p>这里的代码包含了导入模块的语句。装饰器是较新的语法特性，浏览器环境自<code>Babel 6.0</code>不再更新，最好在node环境中测试。</p>
+<p>有了语法糖的加持，使用Context的代码更加简洁。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/building-a-restful-web-service/"><small>← 更早</small>使用Spring Boot构建RESTful网络服务</a><a href="/usualroad/kmp-algorithm-for-string-matching-in-java/"><small>更新 →</small>用Java实现字符串匹配的KMP算法</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

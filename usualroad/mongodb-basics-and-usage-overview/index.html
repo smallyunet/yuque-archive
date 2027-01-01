@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>MongoDB基础与使用概述 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/mongodb-basics-and-usage-overview/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>MongoDB基础与使用概述</h1><div class="meta"><a href="/usualroad/mongodb-basics-and-usage-overview/"><time datetime="2018-08-04">2018.08.04</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>下载安装MongoDB，bin目录下<code>mongod.exe</code>负责启动服务，<code>mongo.exe</code>用于连接数据库。</p>
+<p>MongoDB中数据库的概念与MySQL相对应，另两个概念是集合和文档。集合如同数据表，由多个文档组成。文档即记录，相当于数据表中的一行。</p>
+<p>由<code>mongo</code>启动的shell是一个功能完备的JavaScript解释器，可运行JavaScript程序。</p>
+<h2>增加</h2>
+<p>MongoDB不需要新建数据库的操作，可在命令行执行如下命令，查看当前使用的数据库名：</p>
+<pre><code>db</code></pre><p>默认为test。切换数据库可以使用命令：</p>
+<pre><code>use dbname</code></pre><p>MongoDB同样不需要新建集合，直接插入文档即可：</p>
+<pre><code>db.<span class="hljs-property">foo</span>.<span class="hljs-title function_">insert</span>({<span class="hljs-string">"bar"</span>: <span class="hljs-string">"baz"</span>})</code></pre><p>该命令向foo集合插入了一个文档。文档格式类似JSON，与JavaScript的对象相似，但不只是JSON，因为MongoDB要求并拥有比JSON更多的数据类型，比如日期类型。</p>
+<p>集合是无模式的，因为可以向同一集合中插入这两个文档：</p>
+<pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"greeting"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Hello, World!"</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">"foo"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">}</span></code></pre><p>该文档的值类型不同，键名称也完全不同，这是NoSQL与SQL的一大不同。</p>
+<h2>查询</h2>
+<p>MongoDB中使用<code>find()</code>和<code>findOne()</code>查询数据，方法可接收多个参数，第一个参数为查询文档的条件，第二个参数为要查询的字段，不传参则为空。该下面的命令查询出foo集合中所有的文档：</p>
+<pre><code>db.<span class="hljs-property">foo</span>.<span class="hljs-title function_">find</span>()</code></pre><p>可以向查询文档加入多个查询条件，比如查询出<code>username</code>为<code>joe</code>，<code>age</code>值为<code>27</code>的文档：</p>
+<pre><code>db.<span class="hljs-property">users</span>.<span class="hljs-title function_">find</span>({<span class="hljs-string">"username"</span>: <span class="hljs-string">"joe"</span>, <span class="hljs-string">"age"</span>: <span class="hljs-number">27</span>})</code></pre><p>也可以指定返回的键，比如只查询<code>username</code>和<code>email</code>键：</p>
+<pre><code>db.<span class="hljs-property">users</span>.<span class="hljs-title function_">find</span>({}, {<span class="hljs-string">"username"</span>: <span class="hljs-number">1</span>, <span class="hljs-string">"email"</span>: <span class="hljs-number">1</span>})</code></pre><p>可以看到结果集中包含三个键，<code>_id</code>总是被返回。这个键是数据库内部标识文档的唯一id，如果要避免返回它，可使用命令：</p>
+<pre><code>db.<span class="hljs-property">users</span>.<span class="hljs-title function_">find</span>({}, {<span class="hljs-string">"username"</span>: <span class="hljs-number">1</span>, <span class="hljs-string">"email"</span>: <span class="hljs-number">1</span>, <span class="hljs-string">"_id"</span>: <span class="hljs-number">0</span>})</code></pre><h3>模糊匹配</h3>
+<p>查询条件除第一个参数精确匹配外，也可传入比较运算符，实现模糊匹配。比较关键字与比较运算符的对应关系为：</p>
+<table>
+<thead>
+<tr>
+<th><strong>关键字</strong></th>
+<th><strong>运算符</strong></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>$lt</td>
+<td>&lt;</td>
+</tr>
+<tr>
+<td>$lte</td>
+<td>&lt;=</td>
+</tr>
+<tr>
+<td>$gt</td>
+<td>&gt;</td>
+</tr>
+<tr>
+<td>$gte</td>
+<td>&gt;=</td>
+</tr>
+</tbody></table>
+<p>比如查询条件为<code>18 &lt;= age &lt;= 30</code>，可写为：</p>
+<pre><code>db.<span class="hljs-property">users</span>.<span class="hljs-title function_">find</span>({<span class="hljs-string">"age"</span>: {<span class="hljs-string">"$gte"</span>: <span class="hljs-number">18</span>, <span class="hljs-string">"lte"</span>: <span class="hljs-number">30</span>}})</code></pre><h3>or</h3>
+<p>查询条件实现or关系，可使用<code>$in</code>或<code>$or</code>关键字。</p>
+<p>单一键有多个值匹配，使用<code>$in</code>，如中奖号码为725、542、390：</p>
+<pre><code>db.<span class="hljs-property">raffle</span>.<span class="hljs-title function_">find</span>({<span class="hljs-string">"ticket_no"</span>: {<span class="hljs-string">"$in"</span>: [<span class="hljs-number">725</span>, <span class="hljs-number">542</span>, <span class="hljs-number">390</span>]}})</code></pre><p>与"$in"相对的是"$nin"，将返回与数组中与所有条件都不匹配的文档：</p>
+<pre><code>db.<span class="hljs-property">raffle</span>.<span class="hljs-title function_">find</span>({<span class="hljs-string">"ticket_no"</span>: {<span class="hljs-string">"$nin"</span>: [<span class="hljs-number">725</span>, <span class="hljs-number">542</span>, <span class="hljs-number">390</span>]}})</code></pre><p>希望根据多个键为条件进行查询，使用<code>$or</code>，如中奖号码之外，还要<code>winner</code>键值为<code>true</code>：</p>
+<pre><code>post = {
+    <span class="hljs-string">"$or"</span>: [
+        {
+            <span class="hljs-string">"ticket_no"</span>: {
+                <span class="hljs-string">"$in"</span>: [<span class="hljs-number">725</span>, <span class="hljs-number">542</span>, <span class="hljs-number">390</span>]
+            }
+        },
+        {
+            <span class="hljs-string">"winner"</span>: <span class="hljs-literal">true</span>
+        }
+    ]
+}
+
+db.<span class="hljs-property">raffle</span>.<span class="hljs-title function_">find</span>(post)</code></pre><h3>not</h3>
+<p><code>$not</code>是元条件句，可以使用在任何其他条件之上。</p>
+<h3>null</h3>
+<p>null关键字一向比较奇怪，MongoDB中，null作为查询条件不仅可以匹配值为<code>null</code>的文档，还能匹配键不存在的文档。</p>
+<p>如果仅仅想要匹配键值为null的文档，则需要同时检查键是存在的：</p>
+<pre><code>db.<span class="hljs-property">foo</span>.<span class="hljs-title function_">find</span>({<span class="hljs-string">"z"</span>: {<span class="hljs-string">"$in"</span>: [<span class="hljs-literal">null</span>], <span class="hljs-string">"$exists"</span>: <span class="hljs-literal">true</span>}})</code></pre><p>使用<code>$in</code>操作符的原因是，MongoDB中没有<code>$eq</code>操作符。</p>
+<p>MongoDB还拥有大量其它运算符、关键字帮助文档的查询，包括但不限于<code>$all</code>、<code>$size</code>、<code>$slice</code>、<code>$elemMatch</code>、<code>$where</code>、游标等。<code>find()</code>方法后也可接<code>limit()</code>、<code>skip()</code>、<code>sort()</code>等方法，对查询结果进行限制。</p>
+<h2>更新</h2>
+<p>更新文档最直接的方法是使用<code>update()</code>方法，第一个参数指定条件，第二个参数为修改后的文档：</p>
+<pre><code>db.<span class="hljs-property">foo</span>.<span class="hljs-title function_">update</span>({<span class="hljs-string">"username"</span>: <span class="hljs-string">"hower"</span>}, {<span class="hljs-string">"username"</span>: <span class="hljs-string">"smallyu"</span>})</code></pre><p>如果需要应对一些复杂的数据更新的场景，就需要用到修改器。如：</p>
+<ul>
+<li><code>$set</code>修改器用于指定一个键的值，如果键不存则创建。</li>
+<li><code>$inc</code>修改器用来增加已有键的值，如果键不存在则创建。</li>
+<li><code>$push</code>修改器向已有的数组末尾加入一个元素，不存在则创建。</li>
+</ul>
+<p>此外还有丰富的修改器以及组合。</p>
+<p>数组操作中一个比较常用的是定位修改器，在不知道数组下标的情况下，可以这样使用：</p>
+<pre><code>db.<span class="hljs-property">blog</span>.<span class="hljs-title function_">update</span>({<span class="hljs-string">"post_id"</span>: <span class="hljs-string">"abc"</span>}, {<span class="hljs-string">"$set"</span>: {<span class="hljs-string">"comments.$.author"</span>: <span class="hljs-string">"Jim"</span>}})</code></pre><p>即把评论中用户名为"John"更改为"Jim"。注意定位符只更新第一个匹配到的元素。</p>
+<p>MongoDB默认只更新匹配到的第一个文档。如果需要更改匹配到的所有文档，则指定<code>update()</code>方法的第四个参数为true。<code>update()</code>方法的第三个参数指如果文档不存在，是否插入文档，默认为false。</p>
+<h2>删除</h2>
+<p>使用<code>remove()</code>方法删除文档，第一个参数指定删除条件：</p>
+<pre><code>db.<span class="hljs-property">foo</span>.<span class="hljs-title function_">remove</span>(<span class="hljs-string">"username"</span>: <span class="hljs-string">"smallyu"</span>)</code></pre><p>数据删除是永久的，不能闪回。</p>
+<h2>在Node.js中使用</h2>
+<p>执行以下命令安装MongoDB驱动：</p>
+<pre><code>npm install mongodb <span class="hljs-literal">--save</span></code></pre><p>Node.js对MongoDB的操作通常是回调的写法，下面是一个简单的插入文档的示例，包含连接数据库并对数据库进行数据插入的操作：</p>
+<pre><code><span class="hljs-comment">// 导入模块</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title class_">MongoClient</span> = <span class="hljs-built_in">require</span>(<span class="hljs-string">'mongodb'</span>).<span class="hljs-property">MongoClient</span>
+
+<span class="hljs-comment">// 定义连接uri</span>
+<span class="hljs-keyword">const</span> url = <span class="hljs-string">'mongodb://localhost:27017'</span>
+
+<span class="hljs-comment">// 执行连接</span>
+<span class="hljs-title class_">MongoClient</span>.<span class="hljs-title function_">connect</span>(url, <span class="hljs-function">(<span class="hljs-params">err, client</span>) =&gt;</span> {    <span class="hljs-comment">// 回调</span>
+	<span class="hljs-keyword">let</span> db = client.<span class="hljs-title function_">db</span>(<span class="hljs-string">'test'</span>)    <span class="hljs-comment">// 获取数据库对象</span>
+
+	<span class="hljs-keyword">let</span> obj = [
+		{<span class="hljs-attr">username</span>: <span class="hljs-string">'smallyu'</span>, <span class="hljs-attr">career</span>: <span class="hljs-string">'programmer'</span>},
+		{<span class="hljs-attr">username</span>: <span class="hljs-string">'smallyu2'</span>, <span class="hljs-attr">career</span>: <span class="hljs-string">'programmer2'</span>},
+		{<span class="hljs-attr">username</span>: <span class="hljs-string">'smallyu3'</span>, <span class="hljs-attr">career</span>: <span class="hljs-string">'programmer3'</span>}
+	]    <span class="hljs-comment">// 定义多个文档</span>
+
+	db.<span class="hljs-title function_">collection</span>(<span class="hljs-string">'site'</span>).<span class="hljs-title function_">insertMany</span>(obj, <span class="hljs-function">(<span class="hljs-params">err, res</span>) =&gt;</span> {    <span class="hljs-comment">// 执行插入</span>
+		<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`插入文档的数量为<span class="hljs-subst">${res.insertedCount}</span>`</span>)
+		client.<span class="hljs-title function_">close</span>()
+	})
+})</code></pre><p>MongoDB非常适用于JavaScript环境。</p>
+<h2>在Java中使用</h2>
+<p>在Java中使用MongoDB，需要<a href="https://mongodb.github.io/mongo-java-driver/" rel="noopener noreferrer">mongodb-java-driver</a>。</p>
+<p>获取数据库连接对象：</p>
+<pre><code><span class="hljs-type">MongoClient</span> <span class="hljs-variable">mongoClient</span> <span class="hljs-operator">=</span> MongoClients.create();	<span class="hljs-comment">// 创建客户端对象</span>
+<span class="hljs-type">MongoDatabase</span> <span class="hljs-variable">database</span> <span class="hljs-operator">=</span> mongoClient.getDatabase(<span class="hljs-string">"test"</span>);	<span class="hljs-comment">// 创建数据库对象，指向test数据库</span>
+<span class="hljs-type">MongoCollection</span>&lt;Document&gt; <span class="hljs-variable">collection</span> <span class="hljs-operator">=</span> database.getCollection(<span class="hljs-string">"test"</span>);	<span class="hljs-comment">// 创建连接对象，指向test集合</span></code></pre><p>对数据库的操作均使用<code>collection</code>对象。</p>
+<p>如果要创建一个这样的JSON文档：</p>
+<pre><code><span class="hljs-punctuation">{</span>
+   <span class="hljs-attr">"name"</span> <span class="hljs-punctuation">:</span> <span class="hljs-string">"MongoDB"</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">"type"</span> <span class="hljs-punctuation">:</span> <span class="hljs-string">"database"</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">"count"</span> <span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">"versions"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-string">"v3.2"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"v3.0"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"v2.6"</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+   <span class="hljs-attr">"info"</span> <span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> x <span class="hljs-punctuation">:</span> <span class="hljs-number">203</span><span class="hljs-punctuation">,</span> y <span class="hljs-punctuation">:</span> <span class="hljs-number">102</span> <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre><p>使用Java要这么写：</p>
+<pre><code><span class="hljs-type">Document</span> <span class="hljs-variable">doc</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Document</span>(<span class="hljs-string">"name"</span>, <span class="hljs-string">"MongoDB"</span>)
+                .append(<span class="hljs-string">"type"</span>, <span class="hljs-string">"database"</span>)
+                .append(<span class="hljs-string">"count"</span>, <span class="hljs-number">1</span>)
+                .append(<span class="hljs-string">"versions"</span>, Arrays.asList(<span class="hljs-string">"v3.2"</span>, <span class="hljs-string">"v3.0"</span>, <span class="hljs-string">"v2.6"</span>))
+                .append(<span class="hljs-string">"info"</span>, <span class="hljs-keyword">new</span> <span class="hljs-title class_">Document</span>(<span class="hljs-string">"x"</span>, <span class="hljs-number">203</span>).append(<span class="hljs-string">"y"</span>, <span class="hljs-number">102</span>));</code></pre><p>一个Document对象相当于一个JavaScript对象。</p>
+<p>向数据库中插入文档使用insert方法：</p>
+<pre><code>collection.insertOne(doc);</code></pre><p>在MongoDB的shell中，使用命令查看文档是否成功插入：</p>
+<pre><code>db.<span class="hljs-property">test</span>.<span class="hljs-title function_">find</span>()</code></pre><p>Java中查询数据同样使用find方法，比如查询集合中第一个文档，并打印到控制台：</p>
+<pre><code><span class="hljs-type">Document</span> <span class="hljs-variable">myDoc</span> <span class="hljs-operator">=</span> collection.find().first();
+System.out.println(myDoc.toJson());</code></pre><p>查询所有文档则需要使用游标：</p>
+<pre><code><span class="hljs-type">MongoCursor</span>&lt;Document&gt; <span class="hljs-variable">cursor</span> <span class="hljs-operator">=</span> collection.find().iterator();
+<span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">while</span> (cursor.hasNext()) {
+   		System.out.println(cursor.next().toJson());
+    }
+} <span class="hljs-keyword">finally</span> {
+    cursor.close();
+}</code></pre><p>更多详细用法可查阅官网。</p>
+<h2>在PHP中使用</h2>
+<p>PHP中MongoDB作为<a href="http://php.net/manual/zh/set.mongodb.php" rel="noopener noreferrer">扩展</a>被加载。</p>
+<p>获取连接对象：</p>
+<pre><code><span class="hljs-meta">&lt;?php</span>
+<span class="hljs-variable">$manager</span> = <span class="hljs-keyword">new</span> MongoDB\Driver\<span class="hljs-title function_ invoke__">Manager</span>(<span class="hljs-string">"mongodb://localhost:27017"</span>);</code></pre><p>获取批量写入对象，并插入三个文档：</p>
+<pre><code><span class="hljs-variable">$bulk</span> = <span class="hljs-keyword">new</span> MongoDB\Driver\BulkWrite;
+<span class="hljs-variable">$bulk</span>-&gt;<span class="hljs-title function_ invoke__">insert</span>([<span class="hljs-string">'x'</span> =&gt; <span class="hljs-number">1</span>, <span class="hljs-string">'name'</span>=&gt;<span class="hljs-string">'Bing'</span>, <span class="hljs-string">'url'</span> =&gt; <span class="hljs-string">'http://www.bing.com'</span>]);
+<span class="hljs-variable">$bulk</span>-&gt;<span class="hljs-title function_ invoke__">insert</span>([<span class="hljs-string">'x'</span> =&gt; <span class="hljs-number">2</span>, <span class="hljs-string">'name'</span>=&gt;<span class="hljs-string">'Google'</span>, <span class="hljs-string">'url'</span> =&gt; <span class="hljs-string">'http://www.google.com'</span>]);
+<span class="hljs-variable">$bulk</span>-&gt;<span class="hljs-title function_ invoke__">insert</span>([<span class="hljs-string">'x'</span> =&gt; <span class="hljs-number">3</span>, <span class="hljs-string">'name'</span>=&gt;<span class="hljs-string">'taobao'</span>, <span class="hljs-string">'url'</span> =&gt; <span class="hljs-string">'http://www.taobao.com'</span>]);
+<span class="hljs-variable">$manager</span>-&gt;<span class="hljs-title function_ invoke__">executeBulkWrite</span>(<span class="hljs-string">'test.sites'</span>, <span class="hljs-variable">$bulk</span>);</code></pre><p>查询数据：</p>
+<pre><code><span class="hljs-variable">$query</span> = <span class="hljs-keyword">new</span> MongoDB\Driver\<span class="hljs-title function_ invoke__">Query</span>([]);
+<span class="hljs-variable">$cursor</span> = <span class="hljs-variable">$manager</span>-&gt;<span class="hljs-title function_ invoke__">executeQuery</span>(<span class="hljs-string">'test.sites'</span>, <span class="hljs-variable">$query</span>);
+<span class="hljs-keyword">foreach</span> (<span class="hljs-variable">$cursor</span> <span class="hljs-keyword">as</span> <span class="hljs-variable">$document</span>) {
+    <span class="hljs-title function_ invoke__">print_r</span>(<span class="hljs-variable">$document</span>);
+}</code></pre><p>更多操作对象可参阅扩展官网。</p>
+<h2>在Python中使用</h2>
+<p>使用pip安装pymongo。</p>
+<p>测试模块是否成功安装：</p>
+<pre><code><span class="hljs-keyword">import</span> pymongo</code></pre><p>获取数据库和集合的操作对象：</p>
+<pre><code>myclient = pymongo.<span class="hljs-title function_ invoke__">MongoClient</span>(<span class="hljs-string">"mongodb://localhost:27017"</span>)	<span class="hljs-comment"># 获取连接对象</span>
+mydb = myclient[<span class="hljs-string">"test"</span>]	<span class="hljs-comment"># 获取数据库test的操作对象</span>
+mycol = mydb[<span class="hljs-string">"python"</span>]	<span class="hljs-comment"># 获取集合python的操作对象</span></code></pre><p>从连接对象获取并打印所有存在的数据库和集合名称：</p>
+<pre><code>dblist = myclient.<span class="hljs-title function_ invoke__">database_names</span>()	<span class="hljs-comment"># 获取数据库名称集合</span>
+
+<span class="hljs-keyword">for</span> v <span class="hljs-keyword">in</span> dblist:
+	<span class="hljs-built_in">print</span>(v)
+
+collist = mydb.<span class="hljs-title function_ invoke__">collection_names</span>()	<span class="hljs-comment"># 获取集合名称集合</span>
+
+<span class="hljs-keyword">for</span> v <span class="hljs-keyword">in</span> collist:
+	<span class="hljs-built_in">print</span>(v)</code></pre><p>Python拥有字典这样的数据类型，在对MongoDB的操作上会比Java轻松一点。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/oracle-foundation-overview/"><small>← 更早</small>Oracle基础概述</a><a href="/usualroad/jdbc-and-common-tools/"><small>更新 →</small>JDBC与常用工具类</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

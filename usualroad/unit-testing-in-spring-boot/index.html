@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Spring Boot中的单元测试 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/unit-testing-in-spring-boot/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Spring Boot中的单元测试</h1><div class="meta"><a href="/usualroad/unit-testing-in-spring-boot/"><time datetime="2018-08-20">2018.08.20</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>参考：《Microservices with Spring Boot》（Chapter 1）</p>
+<h2>从配置文件开始</h2>
+<p>之前都是使用Spring Initializr构建项目，直接复制build.gradle文件的内容。这次新建一个Maven项目，从配置文件开始写起。</p>
+<h3>配置starter-parent</h3>
+<p>编辑<code>pom.xml</code>文件，首先配置<code>spring-boot-starter-parent</code>：</p>
+<pre><code><span class="hljs-meta">&lt;?xml version=<span class="hljs-string">"1.0"</span> encoding=<span class="hljs-string">"UTF-8"</span>?&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">project</span> <span class="hljs-attr">xmlns</span>=<span class="hljs-string">"http://maven.apache.org/POM/4.0.0"</span>
+         <span class="hljs-attr">xmlns:xsi</span>=<span class="hljs-string">"http://www.w3.org/2001/XMLSchema-instance"</span>
+         <span class="hljs-attr">xsi:schemaLocation</span>=<span class="hljs-string">"http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">modelVersion</span>&gt;</span>4.0.0<span class="hljs-tag">&lt;/<span class="hljs-name">modelVersion</span>&gt;</span>
+
+	<span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>com.mastering.spring<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>springboot-example<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>1.0-SNAPSHOT<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+
+	<span class="hljs-tag">&lt;<span class="hljs-name">name</span>&gt;</span>First Spring Boot Example<span class="hljs-tag">&lt;/<span class="hljs-name">name</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">packaging</span>&gt;</span>war<span class="hljs-tag">&lt;/<span class="hljs-name">packaging</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">parent</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>org.springframework.boot<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>spring-boot-starter-parent<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>2.0.0.M1<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">parent</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">properties</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">java.version</span>&gt;</span>1.8<span class="hljs-tag">&lt;/<span class="hljs-name">java.version</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">properties</span>&gt;</span>
+
+	<span class="hljs-tag">&lt;<span class="hljs-name">repositories</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">repository</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">id</span>&gt;</span>spring-milestones<span class="hljs-tag">&lt;/<span class="hljs-name">id</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">name</span>&gt;</span>Spring Milestones<span class="hljs-tag">&lt;/<span class="hljs-name">name</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">url</span>&gt;</span>https://repo.spring.io/milestone<span class="hljs-tag">&lt;/<span class="hljs-name">url</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">snapshots</span>&gt;</span>
+							<span class="hljs-tag">&lt;<span class="hljs-name">enabled</span>&gt;</span>false<span class="hljs-tag">&lt;/<span class="hljs-name">enabled</span>&gt;</span>
+					<span class="hljs-tag">&lt;/<span class="hljs-name">snapshots</span>&gt;</span>
+			<span class="hljs-tag">&lt;/<span class="hljs-name">repository</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">repositories</span>&gt;</span>
+
+	<span class="hljs-tag">&lt;<span class="hljs-name">pluginRepositories</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">pluginRepository</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">id</span>&gt;</span>spring-milestones<span class="hljs-tag">&lt;/<span class="hljs-name">id</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">name</span>&gt;</span>Spring Milestones<span class="hljs-tag">&lt;/<span class="hljs-name">name</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">url</span>&gt;</span>https://repo.spring.io/milestone<span class="hljs-tag">&lt;/<span class="hljs-name">url</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">snapshots</span>&gt;</span>
+							<span class="hljs-tag">&lt;<span class="hljs-name">enabled</span>&gt;</span>false<span class="hljs-tag">&lt;/<span class="hljs-name">enabled</span>&gt;</span>
+					<span class="hljs-tag">&lt;/<span class="hljs-name">snapshots</span>&gt;</span>
+			<span class="hljs-tag">&lt;/<span class="hljs-name">pluginRepository</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">pluginRepositories</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">project</span>&gt;</span></code></pre><p>为什么需要<code>spring-boot-starter-parent</code>？</p>
+<p>因为<code>spring-boot-starter-parent</code>配置了默认使用的Java版本，以及默认使用的Spring Boot版本，还有默认的Maven插件配置。</p>
+<h3>配置其它starter</h3>
+<p>这里需要引入三个starter依赖：</p>
+<ul>
+<li><code>spring-boot-starter-web</code>用于构建包含RESTFul功能的Web应用，基于SpringMVC，默认使用tomcat作为嵌入的容器，并且提供很多自动的配置</li>
+<li><code>spring-boot-starter-tomcat</code>提供Web容器</li>
+<li><code>spring-boot-starter-test</code>提供多个测试框架的集合，包括<code>JUnit</code>、<code>Mockito</code>、<code>Hamcrest, AssertJ</code>和<code>Spring Test</code>。</li>
+</ul>
+<p>在<code>pom.xml</code>中添加代码：</p>
+<pre><code><span class="hljs-tag">&lt;<span class="hljs-name">dependencies</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">dependency</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>org.springframework.boot<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>spring-boot-starter-web<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>1.5.13.RELEASE<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">dependency</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">dependency</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>org.springframework.boot<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>spring-boot-starter-test<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>1.5.13.RELEASE<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">scope</span>&gt;</span>test<span class="hljs-tag">&lt;/<span class="hljs-name">scope</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">dependency</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">dependency</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>org.springframework.boot<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>spring-boot-starter-tomcat<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">version</span>&gt;</span>1.5.13.RELEASE<span class="hljs-tag">&lt;/<span class="hljs-name">version</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">scope</span>&gt;</span>provided<span class="hljs-tag">&lt;/<span class="hljs-name">scope</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">dependency</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">dependencies</span>&gt;</span></code></pre><h3>配置Maven插件</h3>
+<p>我们在使用Spring Boot构建应用的时候，可能会需要这样的功能：</p>
+<ul>
+<li>不编译生成<code>JAR</code>或<code>WAR</code>文件就可以启动、运行应用</li>
+<li>开发结束之后可以编译生成<code>JAR</code>和<code>WAR</code>文件</li>
+</ul>
+<p><code>spring-boot-maven-plugin</code>依赖就为应用提供了这样的能力，将其添加到<code>pom.xml</code>：</p>
+<pre><code><span class="hljs-tag">&lt;<span class="hljs-name">build</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">plugins</span>&gt;</span>
+			<span class="hljs-tag">&lt;<span class="hljs-name">plugin</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">groupId</span>&gt;</span>org.springframework.boot<span class="hljs-tag">&lt;/<span class="hljs-name">groupId</span>&gt;</span>
+					<span class="hljs-tag">&lt;<span class="hljs-name">artifactId</span>&gt;</span>spring-boot-maven-plugin<span class="hljs-tag">&lt;/<span class="hljs-name">artifactId</span>&gt;</span>
+			<span class="hljs-tag">&lt;/<span class="hljs-name">plugin</span>&gt;</span>
+	<span class="hljs-tag">&lt;/<span class="hljs-name">plugins</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">build</span>&gt;</span></code></pre><h2>编写控制器</h2>
+<p>控制器之前已经写过，这里写个更简单的，之后用测试类来验证它的正确性。</p>
+<p>应用运行类：</p>
+<p>arc/main/java/com/mastering/spring/springboot/Application.java</p>
+<pre><code><span class="hljs-keyword">package</span> com.mastering.spring.springboot;
+
+<span class="hljs-keyword">import</span> org.springframework.boot.SpringApplication;
+<span class="hljs-keyword">import</span> org.springframework.boot.autoconfigure.SpringBootApplication;
+<span class="hljs-keyword">import</span> org.springframework.context.ApplicationContext;
+
+<span class="hljs-meta">@SpringBootApplication</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Application</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">ApplicationContext</span> <span class="hljs-variable">ctx</span> <span class="hljs-operator">=</span> SpringApplication.run(Application.class, args);
+    }
+}</code></pre><p>单是这个文件，应用就可以启动了。</p>
+<p>写一个控制器：</p>
+<p>arc/main/java/com/mastering/spring/springboot/controller/BasicController.java</p>
+<pre><code><span class="hljs-keyword">package</span> com.mastering.spring.springboot.controller;
+
+<span class="hljs-keyword">import</span> com.mastering.spring.springboot.bean.WelcomeBean;
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.GetMapping;
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.PathVariable;
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.RestController;
+
+<span class="hljs-meta">@RestController</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">BasicController</span> {
+    <span class="hljs-meta">@GetMapping("/welcome")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">Welcome</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-string">"Hello World!"</span>;
+    }
+}</code></pre><p>当访问 <code>https://localhost:8080/welcome</code> ，页面会输出"Hello World!"，这里没有用到POJO类，比一开始的Guides还要简单。</p>
+<p>可以启动应用，访问路径试试是否成功。</p>
+<h2>单元测试</h2>
+<p>测试类：</p>
+<p>src/test/java/com/mastering/spring/springboot/controller/BasicControllerTest.java</p>
+<pre><code><span class="hljs-keyword">package</span> com.mastering.spring.springboot.controller;
+
+<span class="hljs-keyword">import</span> org.junit.Test;
+<span class="hljs-keyword">import</span> org.junit.runner.RunWith;
+<span class="hljs-keyword">import</span> org.springframework.beans.factory.annotation.Autowired;
+<span class="hljs-keyword">import</span> org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+<span class="hljs-keyword">import</span> org.springframework.http.MediaType;
+<span class="hljs-keyword">import</span> org.springframework.test.context.junit4.SpringRunner;
+<span class="hljs-keyword">import</span> org.springframework.test.web.servlet.MockMvc;
+<span class="hljs-keyword">import</span> org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">static</span> org.hamcrest.Matchers.containsString;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">static</span> org.hamcrest.Matchers.equalTo;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">static</span> org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+<span class="hljs-keyword">import</span> <span class="hljs-keyword">static</span> org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+<span class="hljs-meta">@RunWith(SpringRunner.class)</span>
+<span class="hljs-meta">@WebMvcTest(BasicController.class)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">BasicControllerTest</span> {
+
+    <span class="hljs-meta">@Autowired</span>
+    <span class="hljs-keyword">private</span> MockMvc mvc;
+
+    <span class="hljs-meta">@Test</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">welcome</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> Exception{
+        mvc.perform(
+            MockMvcRequestBuilders.get(<span class="hljs-string">"/welcome"</span>).accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(content().string(equalTo(<span class="hljs-string">"Hello World!"</span>))
+        );
+    }
+}</code></pre><p>把导包的路径都贴了出来，因为<code>equalTo()</code>方法在导包的时候容易出错。</p>
+<p>关于这个测试文件：</p>
+<ul>
+<li><p>@RunWith()：SpringRunner是一个SpringJUnit4ClassRunner简写的注解，会启动一个简单的单元测试上下文环境。</p>
+</li>
+<li><p>@WebMvcTest()：这个注解用于写一些简单的Spring MVC控制器测试，它只加载和Spring MVC注解相关的beans。</p>
+</li>
+<li><p>@Autowired private MockMvc mvc：这个自动装配的bean可用于发送接收请求：</p>
+</li>
+<li><p>perform()会发送一个指向<code>/welcome</code>的请求</p>
+</li>
+<li><p>accept()设置请求头类型值为<code>application/json</code></p>
+</li>
+<li><p>andExpect()判断返回状态是否为<code>200</code></p>
+</li>
+<li><p>andExpect(content().string(equalTo("Hello World")))判断返回内容是否为<code>Hello World</code></p>
+</li>
+</ul>
+<h2>集成测试</h2>
+<p>集成测试是单元测试的扩展，我们做测试的时候会希望运行所有控制器。</p>
+<p>src/test/java/com/mastering/spring/springboot/controller/BasicControllerTest.java</p>
+<pre><code><span class="hljs-keyword">package</span> com.mastering.spring.springboot.controller;
+
+<span class="hljs-meta">@RunWith(SpringRunner.class)</span>
+<span class="hljs-meta">@SpringBootTest(classes = Application.class,webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">BasicControllerIT</span> {
+
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">LOCAL_HOST</span> <span class="hljs-operator">=</span> <span class="hljs-string">"http://localhost:"</span>;
+
+    <span class="hljs-meta">@LocalServerPort</span>
+    <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> port;
+
+    <span class="hljs-keyword">private</span> <span class="hljs-type">TestRestTemplate</span> <span class="hljs-variable">template</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">TestRestTemplate</span>();
+
+    <span class="hljs-meta">@Test</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">welcome</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> Exception {
+        <span class="hljs-type">ResponseEntity</span>&lt;String&gt; <span class="hljs-variable">response</span> <span class="hljs-operator">=</span> template.getForEntity(createURL(<span class="hljs-string">"/welcome"</span>), String.class);
+        assertThat(response.getBody(), equals(<span class="hljs-string">"Hello World!"</span>));
+    }
+
+    <span class="hljs-keyword">private</span> <span class="hljs-type">String</span> <span class="hljs-title function_">createURL</span><span class="hljs-params">(String uri)</span> {
+        <span class="hljs-keyword">return</span> LOCAL_HOST + port + uri;
+    }
+}</code></pre><p>关于这个测试文件：</p>
+<ul>
+<li>@SpringBootTest():提供了Spring测试上下文环境，支持对运行的容器配置端口。</li>
+<li>@LocalServerPort：测试程序需要知道当前容器运行在哪个端口</li>
+<li>private TestRestTemplate template：在测试方法中使用，上面的代码中它向<code>/welcome</code>发送了get请求</li>
+<li>assertThat()：断言</li>
+</ul>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/using-thymeleaf-in-spring-boot/"><small>← 更早</small>在Spring Boot中使用Thymeleaf</a><a href="/usualroad/data-persistence-in-spring-boot/"><small>更新 →</small>Spring Boot中的数据持久化</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>用Go语言实现简单的区块链结构 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/demochain/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>用Go语言实现简单的区块链结构</h1><div class="meta"><a href="/usualroad/demochain/"><time datetime="2018-09-19">2018.09.19</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>参考：<a href="https://www.imooc.com/learn/1011" rel="noopener noreferrer">https://www.imooc.com/learn/1011</a></p>
+<h2>简介</h2>
+<p>实现简单的区块链结构，分别在CMD和HTTP服务中测试。没有涉及共识机制。</p>
+<h2>区块结构</h2>
+<p>一个区块结构应该包含区块的编号（Index）、区块创建时的时间戳（Timestamp）、上一个区块的哈希值（PrevBlockHash）、当前区块的哈希值（Hash）以及当前区块的数据（Data）。</p>
+<p>当前区块的哈希值应该根据当前区块的编号、时间戳、数据，以及上一个区块的哈希值，共同计算得到，保证区块哈希值的唯一。这里区块索引为整型数值，哈希值为16进制表示的32为字符串，区块数据简略为字符串。</p>
+<p>新建工程名为<code>demochain</code>，并且将项目放在<code>$GOPATH/src</code>目录下，以保证自定义包可用。项目一共两个核心文件，<code>Block.go</code>和<code>Blockchain.go</code>，分别对应区块和区块链操作。</p>
+<p>首先定义区块结构体：</p>
+<p>demochain/core/Block.go</p>
+<pre><code><span class="hljs-comment">/**
+ * 区块结构
+ */</span>
+<span class="hljs-keyword">type</span> Block <span class="hljs-keyword">struct</span> {
+	Index <span class="hljs-type">int64</span>	<span class="hljs-comment">// 区块编号</span>
+	Timestamp <span class="hljs-type">int64</span>	<span class="hljs-comment">// 区块时间戳</span>
+	PrevBlockHash <span class="hljs-type">string</span> <span class="hljs-comment">// 上一个区块哈希值</span>
+	Hash <span class="hljs-type">string</span> <span class="hljs-comment">// 当前区块哈希值</span>
+
+	Data <span class="hljs-type">string</span> <span class="hljs-comment">// 区块数据</span>
+}</code></pre><p>然后需要一个方法，计算当前区块的哈希值：</p>
+<pre><code><span class="hljs-comment">/**
+ * 计算区块的哈希值
+ * @param Block 区块
+ * @return string 区块的哈希值
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">calculateHash</span><span class="hljs-params">(b Block)</span></span> <span class="hljs-type">string</span> {
+	<span class="hljs-comment">// 根据区块的编号、时间戳、上一个区块的哈希值和数据，计算当前区块的哈希值</span>
+	blockData := <span class="hljs-type">string</span>(b.Index) + <span class="hljs-type">string</span>(b.Timestamp) + b.PrevBlockHash + b.Data
+	<span class="hljs-comment">// 传入字节数组，返回字节数组</span>
+	hashInBytes := sha256.Sum256([]<span class="hljs-type">byte</span>(blockData))
+	<span class="hljs-comment">// 返回十六进制编码的字符串，传入切片</span>
+	<span class="hljs-keyword">return</span> hex.EncodeToString(hashInBytes[:])
+}</code></pre><p>这样就可以写生成新区块的方法，新区块的索引为上一个区块索引 + 1，上一个区块和数据为入参，当前区块哈希使用刚写的哈希计算函数进行计算：</p>
+<pre><code>/**
+ * 生成新区块
+ * @param Block 上一个区块
+ * @param string 当前区块的数据
+ * @return Block 新的区块
+ */
+func GenerateNewBlock(preBlock Block, data string) Block {
+	newBlock := Block{}
+	newBlock.Index = preBlock.Index + 1
+	newBlock.PrevBlockHash = preBlock.Hash
+	newBlock.Timestamp = time.Now().Unix()
+	newBlock.Data = data
+	newBlock.Hash = calculateHash(newBlock)
+	return newBlock
+}</code></pre><p>最后缺的是创世区块，当区块链中没有区块，需要用这个区块来作为初始区块：</p>
+<pre><code><span class="hljs-comment">/**
+ * 创世区块
+ * @return 创世区块
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">GenerateGenesisBlock</span><span class="hljs-params">()</span></span> Block {
+	<span class="hljs-comment">// 创世区块由虚拟区块生成</span>
+	preBlock := Block{}
+	preBlock.Index = <span class="hljs-number">-1</span>
+	preBlock.Hash = <span class="hljs-string">""</span>
+	<span class="hljs-keyword">return</span> GenerateNewBlock(preBlock, <span class="hljs-string">"Genesis Block"</span>)
+}</code></pre><h2>区块链结构</h2>
+<p>区块链由多个区块连接组成，基本的区块链结构简单表示为区块数组：</p>
+<p>demochain/core/Blockchain.go</p>
+<pre><code><span class="hljs-comment">/**
+ * 区块链结构，区块指针数组
+ */</span>
+<span class="hljs-keyword">type</span> Blockchain <span class="hljs-keyword">struct</span> {
+	Blocks []*Block
+}</code></pre><p>先写一个验证区块是否合法的功能性方法：</p>
+<pre><code><span class="hljs-comment">/**
+ * 验证区块是否有效
+ * @param newBlock 区块
+ * @param oldBlock 区块
+ * @return 布尔值
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">isValid</span><span class="hljs-params">(newBlock Block, oldBlock Block)</span></span> <span class="hljs-type">bool</span> {
+	<span class="hljs-comment">// 新区块索引是否合法</span>
+	<span class="hljs-keyword">if</span> newBlock.Index - <span class="hljs-number">1</span> != oldBlock.Index {
+		<span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>
+	}
+	<span class="hljs-comment">// 新区块的上一个区块哈希值是否合法</span>
+	<span class="hljs-keyword">if</span> newBlock.PrevBlockHash != oldBlock.Hash {
+		<span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>
+	}
+	<span class="hljs-comment">// 新区块的哈希值是否合法</span>
+	<span class="hljs-keyword">if</span> calculateHash(newBlock) != newBlock.Hash {
+		<span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>
+	}
+	<span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>
+}</code></pre><p>暂时从三个部分验证区块的合法性，区块索引、上一个区块的哈希和当前区块的哈希。</p>
+<p>然后写append方法，用于将新区块添加到区块链：</p>
+<pre><code><span class="hljs-comment">/**
+ * 将区块添加到区块链
+ * @method 区块链
+ * @param newBlock 区块指针
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(bc *Blockchain)</span> <span class="hljs-title">AppendBlock</span><span class="hljs-params">(newBlock *Block)</span></span> {
+	<span class="hljs-comment">// 如果区块链中没有区块</span>
+	<span class="hljs-keyword">if</span> <span class="hljs-built_in">len</span>(bc.Blocks) == <span class="hljs-number">0</span> {
+		<span class="hljs-comment">// 直接将区块添加进链</span>
+		bc.Blocks = <span class="hljs-built_in">append</span>(bc.Blocks, newBlock)
+		<span class="hljs-keyword">return</span>	<span class="hljs-comment">// 返回</span>
+	}
+	<span class="hljs-comment">// 验证新的区块是否有效</span>
+	<span class="hljs-keyword">if</span> (isValid(*newBlock, *bc.Blocks[<span class="hljs-built_in">len</span>(bc.Blocks) - <span class="hljs-number">1</span>])) {
+		bc.Blocks = <span class="hljs-built_in">append</span>(bc.Blocks, newBlock)
+	} <span class="hljs-keyword">else</span> {
+		log.Fatal(<span class="hljs-string">"invalid block"</span>)
+	}
+}</code></pre><p>如果区块链为空，则不验证有效性，直接添加。</p>
+<p>类似创世区块，区块链也要有一个初始方法，生成新的区块链：</p>
+<pre><code><span class="hljs-comment">/**
+ * 创建新的区块链
+ * @return 区块链
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">NewBlockchain</span><span class="hljs-params">()</span></span> *Blockchain {
+	<span class="hljs-comment">// 生成创世区块</span>
+	genesisBlock := GenerateGenesisBlock()
+	<span class="hljs-comment">// 声明区块链对象</span>
+	blockchain := Blockchain{}
+	<span class="hljs-comment">// 将创世区块添加到区块链</span>
+	blockchain.AppendBlock(&amp;genesisBlock)
+	<span class="hljs-comment">// 返回区块链</span>
+	<span class="hljs-keyword">return</span> &amp;blockchain
+}</code></pre><p>初始区块链需要将创世区块添加进去，作为第一个区块，以后的区块添加在其后。</p>
+<p>最后一个方法是发送添加区块的请求，这个方法里创建一个新的区块，并执行将区块添加进链的操作：</p>
+<pre><code><span class="hljs-comment">/**
+ * 发送添加区块的请求
+ * @method 区块链
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(bc *Blockchain)</span> <span class="hljs-title">SendData</span><span class="hljs-params">(data <span class="hljs-type">string</span>)</span></span> {
+	preBlock := bc.Blocks[<span class="hljs-built_in">len</span>(bc.Blocks) - <span class="hljs-number">1</span>]
+	newBlock := GenerateNewBlock(*preBlock, data)
+	bc.AppendBlock(&amp;newBlock)
+}</code></pre><p>此外还需要一个辅助方法，用于打印出区块的所有数据：</p>
+<pre><code><span class="hljs-comment">/**
+ * 打印出区块链中数据
+ * @method 区块链
+ */</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-params">(bc *Blockchain)</span> <span class="hljs-title">Print</span><span class="hljs-params">()</span></span> {
+	<span class="hljs-keyword">for</span> _, block := <span class="hljs-keyword">range</span> bc.Blocks {
+		fmt.Printf(<span class="hljs-string">"Index: %d\n"</span>, block.Index)
+		fmt.Printf(<span class="hljs-string">"Prev.Hash: %s\n"</span>, block.PrevBlockHash)
+		fmt.Printf(<span class="hljs-string">"Curr.Hash: %s\n"</span>, block.Hash)
+		fmt.Printf(<span class="hljs-string">"Data: %s\n"</span>, block.Data)
+		fmt.Printf(<span class="hljs-string">"Timestamp: %d\n"</span>, block.Timestamp)
+		fmt.Println()
+	}
+}</code></pre><h2>cmd测试</h2>
+<p>测试还是较简单的，创建区块链，添加区块，打印区块：</p>
+<p>demochain/cmd/cmd.go</p>
+<pre><code><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> <span class="hljs-string">"demochain/core"</span>
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	bc := core.NewBlockchain()
+	bc.SendData(<span class="hljs-string">"Send 1 BTC to Jacky"</span>)
+	bc.SendData(<span class="hljs-string">"Send 1 EOS to Jack"</span>)
+	bc.Print()
+}</code></pre><p>打印结果如：</p>
+<pre><code>Index: 0
+Prev.Hash:
+Curr.Hash: 90d7d6d9adc8a6dd4eca1e30d8c1a8556a8e3e508da81f30a9e520c2ee7124b0
+Data: Genesis Block
+Timestamp: 1537329883
+
+Index: 1
+Prev.Hash: 90d7d6d9adc8a6dd4eca1e30d8c1a8556a8e3e508da81f30a9e520c2ee7124b0
+Curr.Hash: 0675102103c68c114db2e83c0ef70c3cb1db7d726d8631e80fc962047f68c53f
+Data: Send 1 BTC to Jacky
+Timestamp: 1537329883
+
+Index: 2
+Prev.Hash: 0675102103c68c114db2e83c0ef70c3cb1db7d726d8631e80fc962047f68c53f
+Curr.Hash: a30bb3c1507015f4edcaaae839de7029398070a4d6c4e52a186a159c38ab21aa
+Data: Send 1 EOS to Jack
+Timestamp: 1537329883</code></pre><h2>HTTP服务测试</h2>
+<p>Go语言内置的http模块提供了便捷的启动HTTP服务的方法，先声明一个区块链变量，之后将对这个变量进行操作：</p>
+<p>demochain/server/server.go</p>
+<pre><code><span class="hljs-keyword">var</span> blockchain *core.Blockchain</code></pre><p>写一个run函数，用于处理http请求并启动监听端口的服务：</p>
+<pre><code><span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">run</span><span class="hljs-params">()</span></span> {
+	http.HandleFunc(<span class="hljs-string">"/blockchain/get"</span>, blockchainGetHandler)
+	http.HandleFunc(<span class="hljs-string">"/blockchain/write"</span>, blockchainWriteHandler)
+	http.ListenAndServe(<span class="hljs-string">"localhost:8023"</span>, <span class="hljs-literal">nil</span>)
+}</code></pre><p><code>HandleFunc</code>方法的第一个参数为请求路径，第二个参数是回调方法，用于处理请求。<code>listenAndServe</code>方法会在8023端口启动服务。</p>
+<p>然后写两个回调函数的内容，这两个函数都接收两个参数，响应和请求，类似于Servlet的service方法：</p>
+<pre><code><span class="hljs-comment">// 读取区块链</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">blockchainGetHandler</span><span class="hljs-params">(w http.ResponseWriter, r *http.Request)</span></span> {
+    <span class="hljs-comment">// 解析json</span>
+	bytes, <span class="hljs-type">error</span> := json.Marshal(blockchain)
+	<span class="hljs-keyword">if</span> <span class="hljs-type">error</span> != <span class="hljs-literal">nil</span> {
+		http.Error(w, <span class="hljs-type">error</span>.Error(), http.StatusInternalServerError)
+		<span class="hljs-keyword">return</span>
+	}
+	io.WriteString(w, <span class="hljs-type">string</span>(bytes))
+}
+
+<span class="hljs-comment">// 写入区块</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">blockchainWriteHandler</span><span class="hljs-params">(w http.ResponseWriter, r *http.Request)</span></span> {
+	blockData := r.URL.Query().Get(<span class="hljs-string">"data"</span>)
+	blockchain.SendData(blockData)
+	blockchainGetHandler(w, r)
+}</code></pre><p>最后写主方法运行程序，注意把包名改为main：</p>
+<pre><code><span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span> {
+	blockchain = core.NewBlockchain()
+	run()
+}</code></pre><p>访问 <code>http://localhost:8023/blockchain/get</code> 查看区块链已有区块。</p>
+<p>访问 <code>http://localhost:8023/blockchain/write?data=smallyu</code> 写入并读取所有区块链数据。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/rabbitmq-load-balancing/"><small>← 更早</small>RabbitMQ的负载均衡（Python）</a><a href="/usualroad/java-and-websocket/"><small>更新 →</small>Java与WebSocket</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

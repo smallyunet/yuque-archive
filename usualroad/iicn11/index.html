@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>简单题：反转链表 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/iicn11/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>简单题：反转链表</h1><div class="meta"><a href="/usualroad/iicn11/"><time datetime="2019-07-24">2019.07.24</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>费了老大的劲才看懂这个图解：<a href="https://blog.csdn.net/xyh269/article/details/70238501" rel="noopener noreferrer">https://blog.csdn.net/xyh269/article/details/70238501</a></p>
+<ol>
+<li>用next暂存head后面的变量</li>
+<li>next的next指向prev</li>
+<li>prev指向next，这样prev的前一个节点就是next的值</li>
+<li>next指向next，进行下一轮循环</li>
+</ol>
+<pre><code><span class="hljs-keyword">package</span> main
+
+<span class="hljs-keyword">import</span> (
+	<span class="hljs-string">"fmt"</span>
+)
+
+<span class="hljs-comment">// 链表节点结构</span>
+<span class="hljs-keyword">type</span> ListNode <span class="hljs-keyword">struct</span> {
+	Val <span class="hljs-type">int</span>
+	Next *ListNode
+}
+
+<span class="hljs-comment">// 打印链表</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">printListNode</span><span class="hljs-params">(head *ListNode)</span></span> {
+	<span class="hljs-keyword">for</span> head != <span class="hljs-literal">nil</span> {
+		fmt.Println(head.Val);
+		head = head.Next
+	}
+}
+
+<span class="hljs-comment">// 创建链表</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">initListNode</span><span class="hljs-params">(head *ListNode, length <span class="hljs-type">int</span>)</span></span> {
+	<span class="hljs-keyword">for</span> i := <span class="hljs-number">0</span>; i &lt; length; i++ {
+		head.Val = i
+		head.Next = <span class="hljs-built_in">new</span>(ListNode)
+		head = head.Next
+	}
+}
+
+<span class="hljs-comment">// 反转链表</span>
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">reverseListNode</span><span class="hljs-params">(head *ListNode)</span></span> {
+	<span class="hljs-keyword">var</span> prev *ListNode
+	<span class="hljs-keyword">for</span> head != <span class="hljs-literal">nil</span> {
+		next := head.Next
+		head.Next = prev
+		prev = head
+		head = next
+	}
+	fmt.Println(<span class="hljs-string">"---------反转后---------"</span>)
+	printListNode(prev)
+}
+
+<span class="hljs-function"><span class="hljs-keyword">func</span> <span class="hljs-title">main</span><span class="hljs-params">()</span></span>{
+	head := <span class="hljs-built_in">new</span>(ListNode)
+	initListNode(head, <span class="hljs-number">5</span>)
+	fmt.Println(<span class="hljs-string">"---------反转前---------"</span>)
+	printListNode(head)
+	reverseListNode(head)
+}
+
+<span class="hljs-comment">/*
+---------反转前---------
+0
+1
+2
+3
+4
+0
+---------反转后---------
+0
+4
+3
+2
+1
+0
+*/</span></code></pre><p>遗留：0是哪儿来的？怎么多出来的？</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/klgeyl/"><small>← 更早</small>如何保证多线程有序执行</a><a href="/usualroad/dmt13x/"><small>更新 →</small>主流虚拟货币</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

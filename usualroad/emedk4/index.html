@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>个人中台 - 前期 - 1 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/emedk4/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>个人中台 - 前期 - 1</h1><div class="meta"><a href="/usualroad/emedk4/"><time datetime="2020-01-14">2020.01.14</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><h3>需求分析</h3>
+<p>要解决什么问题：</p>
+<ol>
+<li>每个项目都有登录、注册、权限模块，希望建立一个可复用的系统</li>
+</ol>
+<p>复用形式：</p>
+<ol>
+<li>微服务</li>
+<li>OAuth授权</li>
+<li>技术框架，前后端可复用的模块</li>
+</ol>
+<p>难点：</p>
+<ol>
+<li>如果使用微服务的形式，相当于建立一个大而全的数据库，各项目数据字段不统一，并且后续会不断扩展，上新项目会涉及中台系统的改动</li>
+<li>如果使用OAuth的形式，内部的服务将等同于外部服务</li>
+<li>技术框架前端不好复用，后端在授权上Spring Security和Apache Shiro都是做权限控制的，不过他们是针对资源，类似过滤器</li>
+</ol>
+<h3>数据共用</h3>
+<p>个人中心的数据分两大部分：</p>
+<ol>
+<li>用户数据：登录、注册等需要的基础信息，以及用户登记的详细信息</li>
+<li>权限数据：用户的群组、角色、权限等信息</li>
+</ol>
+<p>能共享的数据：</p>
+<ol>
+<li>基本的用户数据：用户名、密码、手机、邮箱</li>
+<li>基本的权限数据：用户的角色、群组</li>
+</ol>
+<p>不能共享的数据：</p>
+<ol>
+<li>用户数据：除登录所需的数据</li>
+<li>权限数据：具体的权限列表</li>
+</ol>
+<p>为什么不能共享：</p>
+<ol>
+<li><p>用户数据</p>
+</li>
+<li><p>各项目的详细信息不同，有的系统需要身份证号等认证信息，有的系统完全不需要，如果全部集中到中台，一是很难包容所有项目的多样化字段，二是中台应该把公用的部分抽出来复用，而不是包容全部</p>
+</li>
+<li><p>对于性别、姓名、年龄等可以部分共用的数据，可以建立单独的数据共享中心</p>
+</li>
+<li><p>权限数据</p>
+</li>
+<li><p>每个项目权限的粒度很容易不同，中台无法统一模型</p>
+</li>
+<li><p>权限的表现形式和页面关联，比如按钮级别的权限不足，是不显示按钮还是点的时候提示权限不足，这个和具体的项目耦合，中台不好参与</p>
+</li>
+</ol>
+<h3>流程概述</h3>
+<h4>OAuth形式</h4>
+<p>权限认证参考OAuth，但是不使用OAuth的API规范；权限模型基于RBAC</p>
+<p>用户登录和注册都通过前台服务的中转请求中台，注册或登录成功会获得有时效的token和guid，token保存在客户端用于鉴权</p>
+<p>用户访问受限资源时，用token传到中台做校验，通过后前台服务获取用户的guid和角色，根据guid储存用户的其他信息，根据角色判断用户是否有权限</p>
+<p>存在问题：</p>
+<ol>
+<li>每次访问受限资源，都需要判断token是否有效</li>
+<li>每次判断token是否有效，都需要多一次前台服务到中台的往返请求，消耗资源</li>
+</ol>
+<p>优化：</p>
+<ol>
+<li>前台服务可以缓存token和角色等信息，token失效时再去中台取</li>
+</ol>
+<p>解决的问题：</p>
+<ol>
+<li>用户基本信息共享（用户名、密码）</li>
+<li>基本信息共享后，实现SSO</li>
+</ol>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/dmt13x/"><small>← 更早</small>主流虚拟货币</a><span></span></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

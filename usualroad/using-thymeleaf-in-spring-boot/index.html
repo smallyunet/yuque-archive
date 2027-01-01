@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>在Spring Boot中使用Thymeleaf · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/using-thymeleaf-in-spring-boot/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>在Spring Boot中使用Thymeleaf</h1><div class="meta"><a href="/usualroad/using-thymeleaf-in-spring-boot/"><time datetime="2018-08-19">2018.08.19</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>代码可以从路由加载模板文件就可以。</p>
+<h2>环境准备</h2>
+<p>使用<a href="https://start.spring.io/" rel="noopener noreferrer">Spring Initializr</a>构建项目，注意在<code>Dependencies</code>栏选择<code>Thymeleaf</code>。</p>
+<h2>模板文件</h2>
+<p>在资源文件夹新建目录templates，这是Thymeleaf的默认配置，将模板文件放入其中：</p>
+<p>src/main/resources/templates/index.html</p>
+<pre><code><span class="hljs-meta">&lt;!DOCTYPE <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">xmlns:th</span>=<span class="hljs-string">"http://www.thymeleaf.org"</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>Hello Thymeleaf!<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+	<span class="hljs-tag">&lt;<span class="hljs-name">h1</span> <span class="hljs-attr">th:text</span>=<span class="hljs-string">"${hello}"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre><p><code>h1</code>标签显示了变量<code>hello</code>的内容。注意在标签体内写入内容是无效的。</p>
+<h2>模板配置</h2>
+<p>在application.properties中添加配置，关闭Thymeleaf的缓存：</p>
+<pre><code>spring.thymeleaf.cache=false</code></pre><p>当然，Thymeleaf的其它配置项可以使用相同的方式写入。</p>
+<h2>控制器</h2>
+<p>写一个控制器来转发路由：</p>
+<p>src/main/java/net/smallyu/java/HelloController.java</p>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java;
+
+<span class="hljs-keyword">import</span> org.springframework.stereotype.Controller;
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.RequestMapping;
+
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-meta">@Controller</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">HelloController</span> {
+
+    <span class="hljs-meta">@RequestMapping("/hello")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">hello</span><span class="hljs-params">(Map&lt;String, Object&gt; map)</span> {
+        map.put(<span class="hljs-string">"hello"</span>, <span class="hljs-string">"Hello Thymeleaf!"</span>);
+        <span class="hljs-keyword">return</span> <span class="hljs-string">"index"</span>;
+    }
+}</code></pre><p>控制器代码很简单，接收来自<code>hello</code>的请求，设置了入参map的一对键值，键为<code>hello</code>，即模板中调用的变量名。方法的返回值类型为String，用于指定返回模板目录下的哪个模板文件。这里返回了<code>index</code>，程序将找到并返回<code>index.html</code>。</p>
+<h2>运行</h2>
+<p>启动Spring Boot，访问 <code>http://localhost:8080/hello</code>，页面显示出了<code>Hello Thymeleaf!</code>。</p>
+<h2>使用静态资源</h2>
+<p>静态资源由Spring Boot控制，需要遵循一些命名规范。比如新建目录：</p>
+<p>src/main/resources/static</p>
+<p>在目录中放入静态资源，一张图片<code>1.png</code>和一个css文件<code>main.css</code>。css文件的内容为：</p>
+<pre><code><span class="hljs-selector-tag">body</span> {
+    <span class="hljs-attribute">background-color</span>: <span class="hljs-number">#def</span>;
+}</code></pre><p>相应的修改模板文件<code>index.html</code>，在<code>&lt;head&gt;</code>之间加入css引用：</p>
+<pre><code><span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">"stylesheet"</span> <span class="hljs-attr">href</span>=<span class="hljs-string">"main.css"</span>&gt;</span></code></pre><p>注意引用路径直接为<code>main.css</code>，而不是相对路径<code>../static/main.css</code>。在<code>&lt;h1&gt;</code>后面加入img引用：</p>
+<pre><code><span class="hljs-tag">&lt;<span class="hljs-name">img</span> <span class="hljs-attr">src</span>=<span class="hljs-string">"1.png"</span>/&gt;</span></code></pre><p>重启应用，访问 <code>http://localhost:8080/hello</code>，页面背景色变为<code>#def</code>，图片也正常加载出来。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/react-state-management-library-mobx/"><small>← 更早</small>React状态管理库Mobx</a><a href="/usualroad/unit-testing-in-spring-boot/"><small>更新 →</small>Spring Boot中的单元测试</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

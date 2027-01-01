@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>开始使用React Router · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/start-to-use-react-router/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>开始使用React Router</h1><div class="meta"><a href="/usualroad/start-to-use-react-router/"><time datetime="2018-08-08">2018.08.08</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><h2>未使用React Router</h2>
+<p>React Router是一个强大的路由库，经常用于实现单页面应用的路由功能。在不使用React Router的情况下，如果要根据点击不同的链接，显示不同组件，可能需要比较繁琐的操作。</p>
+<p>使用<code>npm</code>安装使用<code>create-react-app</code>，新建React项目，并编辑<code>App.js</code>文件：</p>
+<pre><code><span class="hljs-keyword">import</span> <span class="hljs-title class_">React</span> <span class="hljs-keyword">from</span> <span class="hljs-string">'react'</span>	<span class="hljs-comment">// 导入react</span>
+
+<span class="hljs-comment">// 新建三个组件</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Home</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>首页<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span></span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">About</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>关于<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span></span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Inbox</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>收件箱<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span></span>
+
+<span class="hljs-comment">// App组件，要渲染到页面</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">App</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">React.Component</span> {
+
+  <span class="hljs-title function_">constructor</span>(<span class="hljs-params">props</span>) {	<span class="hljs-comment">// 初始化状态</span>
+    <span class="hljs-variable language_">super</span>(props)
+    <span class="hljs-variable language_">this</span>.<span class="hljs-property">state</span> = {<span class="hljs-attr">route</span>: <span class="hljs-variable language_">window</span>.<span class="hljs-property">location</span>.<span class="hljs-property">hash</span>.<span class="hljs-title function_">substr</span>(<span class="hljs-number">1</span>)}
+  }
+
+  <span class="hljs-title function_">componentDidMount</span>(<span class="hljs-params"></span>) {	<span class="hljs-comment">// 添加事件监听</span>
+    <span class="hljs-variable language_">window</span>.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">'hashchange'</span>, <span class="hljs-function">() =&gt;</span> {
+      <span class="hljs-variable language_">this</span>.<span class="hljs-title function_">setState</span>({
+        <span class="hljs-attr">route</span>: <span class="hljs-variable language_">window</span>.<span class="hljs-property">location</span>.<span class="hljs-property">hash</span>.<span class="hljs-title function_">substr</span>(<span class="hljs-number">1</span>)
+      })
+    })
+  }
+
+  <span class="hljs-title function_">render</span>(<span class="hljs-params"></span>) {	<span class="hljs-comment">// 根据state渲染相应的组件</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-title class_">Child</span>
+    <span class="hljs-keyword">switch</span> (<span class="hljs-variable language_">this</span>.<span class="hljs-property">state</span>.<span class="hljs-property">route</span>) {
+      <span class="hljs-keyword">case</span> <span class="hljs-string">'/about'</span>: <span class="hljs-title class_">Child</span> = <span class="hljs-title class_">About</span>; <span class="hljs-keyword">break</span>;
+      <span class="hljs-keyword">case</span> <span class="hljs-string">'/inbox'</span>: <span class="hljs-title class_">Child</span> = <span class="hljs-title class_">Inbox</span>; <span class="hljs-keyword">break</span>;
+      <span class="hljs-attr">default</span>: <span class="hljs-title class_">Child</span> = <span class="hljs-title class_">Home</span>;
+    }
+
+    <span class="hljs-keyword">return</span>(
+      <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">"#/"</span>&gt;</span>首页<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">"#/about"</span>&gt;</span>关于<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">a</span> <span class="hljs-attr">href</span>=<span class="hljs-string">"#/inbox"</span>&gt;</span>收件箱<span class="hljs-tag">&lt;/<span class="hljs-name">a</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">hr</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">Child</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span></span>
+    )
+  }
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">App</span></code></pre><p>执行<code>npm start</code>，页面上实现了基本的单页面路由功能，导航栏有三个链接，点击不同的链接，下方会渲染出相应的组件。但这样的代码并不简洁，需要专门的属性<code>route</code>保存路由的状态，并且监听页面的<code>hashchange</code>事件，执行相应更改状态的操作，由<code>setState()</code>触发页面的重新渲染。</p>
+<h2>使用了React Router</h2>
+<p>执行下面命令安装<code>React Router</code>：</p>
+<pre><code>npm install react-router-dom --save</code></pre><p>使用React Router来实现与上例相同的页面效果：</p>
+<pre><code><span class="hljs-keyword">import</span> <span class="hljs-title class_">React</span> <span class="hljs-keyword">from</span> <span class="hljs-string">'react'</span>
+<span class="hljs-keyword">import</span> {
+  <span class="hljs-title class_">BrowserRouter</span> <span class="hljs-keyword">as</span> <span class="hljs-title class_">Router</span>,
+  <span class="hljs-title class_">Route</span>,
+  <span class="hljs-title class_">Link</span>
+} <span class="hljs-keyword">from</span> <span class="hljs-string">'react-router-dom'</span>
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Home</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>首页<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span></span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">About</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>关于<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span></span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Inbox</span> = (<span class="hljs-params"></span>) =&gt; <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h2</span>&gt;</span>收件箱<span class="hljs-tag">&lt;/<span class="hljs-name">h2</span>&gt;</span></span>
+
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">App</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">React.Component</span> {
+  <span class="hljs-title function_">render</span>(<span class="hljs-params"></span>) {	<span class="hljs-comment">// 使用React Router渲染</span>
+    <span class="hljs-keyword">return</span>(
+      <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Router</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">to</span>=<span class="hljs-string">"/"</span>&gt;</span>首页<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">to</span>=<span class="hljs-string">"/about"</span>&gt;</span>关于<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">to</span>=<span class="hljs-string">"/inbox"</span>&gt;</span>收件箱<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">hr</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">Route</span> <span class="hljs-attr">exact</span> <span class="hljs-attr">path</span>=<span class="hljs-string">"/"</span> <span class="hljs-attr">component</span>=<span class="hljs-string">{Home}</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">Route</span> <span class="hljs-attr">path</span>=<span class="hljs-string">"/about"</span> <span class="hljs-attr">component</span>=<span class="hljs-string">{About}</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">Route</span> <span class="hljs-attr">path</span>=<span class="hljs-string">"/inbox"</span> <span class="hljs-attr">component</span>=<span class="hljs-string">{Inbox}</span> /&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">Router</span>&gt;</span></span>
+    )
+  }
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-title class_">App</span></code></pre><p>除了<code>import</code>相关模块外，App组件的代码得到了非常大的精简。这里的<code>Router</code>使用<code>history</code>的<code>BrowserRouter</code>模式，需要使用router的组件被包裹在<code>&lt;Router&gt;</code>组件中。React Router使用<code>&lt;Link&gt;</code>组件替代超链接<code>&lt;a&gt;</code>，并使用<code>to</code>属性跳转到相应路由。<code>&lt;Route&gt;</code>组件用于接收路由信息，根据匹配到的路径渲染相应组件。</p>
+<p>其中<code>/</code>路径的前面使用<code>exact</code>关键字是精确匹配，否则路由会继续向后匹配到<code>/inbox</code>，页面同时渲染出了“首页”和“收件箱”。</p>
+<h2>路由传参</h2>
+<p>在上面的例子基础上，删除掉<code>Home</code>、<code>About</code>、<code>Inbox</code>三个组件，将导入导出包之外的代码修改为：</p>
+<pre><code><span class="hljs-keyword">class</span> <span class="hljs-title class_">App</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">React.Component</span> {
+  <span class="hljs-title function_">render</span>(<span class="hljs-params"></span>) {
+    <span class="hljs-keyword">return</span>(
+      <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Router</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">to</span>=<span class="hljs-string">"/"</span>&gt;</span>首页<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">to</span>=<span class="hljs-string">"/about"</span>&gt;</span>关于<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">li</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">Link</span> <span class="hljs-attr">to</span>=<span class="hljs-string">"/inbox"</span>&gt;</span>收件箱<span class="hljs-tag">&lt;/<span class="hljs-name">Link</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+          <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">hr</span> /&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">Route</span>  <span class="hljs-attr">path</span>=<span class="hljs-string">"/:id"</span> <span class="hljs-attr">component</span>=<span class="hljs-string">{Child}</span> /&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">Router</span>&gt;</span></span>
+    )
+  }
+}
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">Child</span> = (<span class="hljs-params">{ match }</span>) =&gt; (
+  <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h3</span>&gt;</span>{match.params.id}<span class="hljs-tag">&lt;/<span class="hljs-name">h3</span>&gt;</span></span>
+)</code></pre><p><code>App</code>组件中的<code>Route</code>没有再分别匹配，而是使用了<code>/:id</code>通配符，因为“任何可以被<code>path-to-regexp</code>理解的URL都是有效的”。这里任何以<code>/</code>开始的路径，其后的内容都会作为参数<code>id</code>的值被传递。当然<code>id</code>也可替换为其它任意参数名，通过<code>match.params.参数名</code>来取值。</p>
+<p>关于<code>match</code>对象，可再将上面的<code>Child</code>组件更改为以下写法，在控制台查看其内容：</p>
+<pre><code>const Child = ({ match }) =&gt; {
+  console.log(match)
+  return &lt;h3&gt;{match.params.id}&lt;/h3&gt;
+}</code></pre><h2>history</h2>
+<p><code>React Router</code>建立在<a href="https://github.com/ReactTraining/history" rel="noopener noreferrer">history</a>之上，<code>history</code>是一个管理历史会话的JavaScript库。相应的，Web API中的history提供了对浏览器会话记录的原生操作，其中关键的方法是<code>pushState()</code>。</p>
+<p>直接在浏览器的控制台执行下面语句：</p>
+<pre><code>history.pushState(null, "", "foo.bar")</code></pre><p>浏览器的文档路径<code>window.location.pathname</code>会改变为<code>/foo.bar</code>。</p>
+<p>直接执行<code>window.location = "#foo"</code>语句也可以更改浏览器的文档路径，但只有指定路径为哈希值的时候才能保持同一文档。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/jdbc-and-common-tools/"><small>← 更早</small>JDBC与常用工具类</a><a href="/usualroad/start-with-node.js/"><small>更新 →</small>Node.js起步</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

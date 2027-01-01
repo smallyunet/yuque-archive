@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Oracle基础概述 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/oracle-foundation-overview/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Oracle基础概述</h1><div class="meta"><a href="/usualroad/oracle-foundation-overview/"><time datetime="2018-07-31">2018.07.31</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><h2>体系结构</h2>
+<p>Oracle的物理结构包含三种类型的文件：</p>
+<ul>
+<li>数据文件和临时文件</li>
+<li>控制文件</li>
+<li>联机重做日志文件</li>
+</ul>
+<p>数据文件由数据库创建，保存在磁盘上，包含的数据结构如表和索引。临时文件是临时表空间文件，以Oracle专有的格式写入磁盘，不能被其它程序使用。</p>
+<p>控制文件是保存数据库物理组件跟踪信息的根文件。</p>
+<p>联机重做日志文件包含数据更改的信息，必要时可回退。</p>
+<p>Oracle的逻辑结构包含四个部分：</p>
+<ul>
+<li>表空间</li>
+<li>段</li>
+<li>区</li>
+<li>数据块</li>
+</ul>
+<p>一个实例（数据库）包含多个表空间，表空间包含多个段，一个段包含多个区，一个区包含多个数据块。数据块是逻辑结构中的最小单位。其中一个表空间包含多个用户，一个用户包含多个表。</p>
+<h2>安装</h2>
+<p>官网下载安装包进行安装，其中自带命令行工具SQL Plus和客户端工具SQL Developer。</p>
+<p>命令行输入命令：</p>
+<pre><code>sqlplus</code></pre><p>出现交互式界面，输入正确的用户名、密码即可登录。默认实例为ORCL。</p>
+<p>Oracle包含一些默认用户与数据表，如果用户被锁定或权限不足，可使用ALTER命令解锁用户，使用GRANT命令授予权限。</p>
+<h2>SQL</h2>
+<p>SQL是结构化查询语言，虽然被ISO标准化，但在各数据库系统中均存在差异。</p>
+<p>Oracle中的SQL语句分为六种类型：</p>
+<ul>
+<li>数据定义语言（DDL）</li>
+<li>数据操纵语言（DML）</li>
+<li>事务控制语句</li>
+<li>会话控制语句</li>
+<li>系统控制语句</li>
+<li>嵌入式SQL语句</li>
+</ul>
+<h2>DDL</h2>
+<p>数据定义语言用于操作数据表，比如创建表、删除表：</p>
+<pre><code><span class="hljs-keyword">CREATE TABLE</span> table_name (field1 vartype1, field2 vartype2);	# 创建表
+<span class="hljs-keyword">DROP</span> <span class="hljs-keyword">TABLE</span> table_name;	# 删除表</code></pre><p>建表时也会为某些字段添加约束，Oracle的约束类型有六种：</p>
+<ul>
+<li>唯一约束</li>
+<li>主键约束</li>
+<li>外键约束</li>
+<li>检查约束</li>
+<li>非空约束</li>
+<li>默认约束</li>
+</ul>
+<p>前四种为表级约束，后两种为列级约束。一般表级约束即有别名的约束，列级约束没有也不需要别名，表级约束定义在所有字段之后，列级约束与字段定义在同一行。</p>
+<p>约束是将数据表操作的一些规范放在数据库端做强制的要求，有时并不需要，可以加强服务端的验证，保持事务一致。</p>
+<h2>DML</h2>
+<p>SQL查询语句的书写顺序一般为：</p>
+<pre><code><span class="hljs-keyword">SELECT</span> <span class="hljs-comment">-- FROM -- WHERE -- GROUP BY -- HAVING -- ORDER BY</span></code></pre><p>数据库对语句的执行顺序一般为：</p>
+<pre><code><span class="hljs-keyword">FROM</span> <span class="hljs-comment">-- WHERE -- GROUP BY -- HAVING -- SELECT -- ORDER BY</span></code></pre><p>因此，实际执行顺序中，前面执行的部分不可以使用其后定义的别名。Oracle也提供了丰富的运算符、函数，分布在各个相应的字段以使用。</p>
+<p>多表查询是SQL查询经常使用到的操作。实现多表查询的方式可以有：</p>
+<ul>
+<li>直接从多个表查询</li>
+<li>使用连接关键字</li>
+<li>子查询</li>
+</ul>
+<p>直接从多个表查询指FROM于多个表，在WHERE中写入连接条件。这种方式默认数据集为多张表数据的笛卡尔积，需要在条件中写入连接条件，过滤掉无用数据。</p>
+<p>JOIN关键字是多表联查的语法糖，有内连接、左连接、右连接等，都可同时连接多张表。<code>CROSS JOIN</code>不需要指定连接谓词（连接条件），为笛卡尔积。</p>
+<p>子查询即将查询语句嵌套进另一条语句中作为参数。</p>
+<p>增删改分别对应关键词<code>INSERT</code>、<code>DELETE</code>、<code>UPDATE</code>，其语句中可以使用子查询。</p>
+<h2>其它语句</h2>
+<p>Oracle中的事务控制语句有五个，用于管理DML所做的更改：</p>
+<ul>
+<li>COMMIT</li>
+<li>ROLLBACK</li>
+<li>SAVEPOINT</li>
+<li>SET TRANSACTION</li>
+<li>SET CONSTRAINT</li>
+</ul>
+<p>其中<code>COMMIT</code>和<code>ROLLBACK</code>在PL/SQL中不被支持，其余事务控制语句均支持。</p>
+<p>会话控制语句有两个，用于设置用户的属性：</p>
+<ul>
+<li>ALTER SESSION</li>
+<li>SET ROLE</li>
+</ul>
+<p>系统控制语句用于设置数据库实例的属性：</p>
+<ul>
+<li>ALERT SYSTEM</li>
+</ul>
+<p>会话控制语句和系统控制语句都不被PL/SQL支持。</p>
+<h2>虚表&amp;视图&amp;临时表</h2>
+<p>虚表即数据库中没有真实存在的表，不占用物理空间。</p>
+<p>虚表<code>DUAL</code>是一张神奇的表，数据库自动创建，是Oracle提供的最小的工作表，仅包含一行一列，而且不论我们做什么操作，它都始终只包含那一条和其它表数据无关的记录。经常用DUAL表来单纯满足SQL语句语法的要求，如查询系统时间、做计算等。</p>
+<p>视图是虚表，不占用物理空间，虽然它本身的定义语句还是要存储在数据字典里。视图不储存数据，会在每次使用时重新执行。</p>
+<p>临时表是建立在系统临时文件夹中的表，属于临时文件，三种物理结构文件之一。如果使用得当，可以像普通表一样进行各种操作。</p>
+<p>视图只存在于单个查询中，临时表则存在于被创建的整个数据库会话过程中。</p>
+<h2>索引</h2>
+<p>Oracle会自动为主键和唯一约束字段建立索引。</p>
+<p>Oracle中的索引类型有：</p>
+<ul>
+<li>B树索引</li>
+<li>位图索引</li>
+<li>单列索引与复合索引</li>
+<li>函数索引</li>
+</ul>
+<p>索引可以加快检索速度，但会占用物理空间，会随数据量的增大而增大，要酌情使用。</p>
+<h2>PL/SQL</h2>
+<p>PL/SQL是Oracle专用的SQL扩展语言，拥有高级语言所有的一些语言特性。</p>
+<p>PL/SQL允许定义变量，变量类型有基本数据类型、复合数据类型和参照数据类型。基本数据类型与Oracle数据类型基本相同，复合数据类型<code>RECORD</code>类似C语言中的结构体，参照数据类型如<code>%TYPE</code>和<code>%ROWTYPE</code>。</p>
+<p>PL/SQL中的游标可理解为数据集的操作对象，即指向查询结果的指针，如JDBC中的<code>Statement</code>对象。</p>
+<p>PL/SQL同样提供了选择结构和循环结构，用于SQL语句的组织。</p>
+<p>过程和函数统称为PL/SQL子程序，是被命名的PL/SQL块，存储在数据库中，可输入、输出参数，操作外部变量。</p>
+<p>PL/SQL也可以处理异常，有专门用于处理异常的语句块。</p>
+<p>触发器是事件驱动的代码块，会在发生指定CRUD事件之前或之后自动执行，和子程序相比，不需要用户显式调用。</p>
+<p>PL/SQL同样有程序包的概念，和JAVA中的包类似，有助于程序的模块化。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/react-framework-basis/"><small>← 更早</small>React框架基础</a><a href="/usualroad/mongodb-basics-and-usage-overview/"><small>更新 →</small>MongoDB基础与使用概述</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

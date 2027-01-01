@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Spring之Bean装配 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/fv0x0f/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Spring之Bean装配</h1><div class="meta"><a href="/usualroad/fv0x0f/"><time datetime="2018-10-17">2018.10.17</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>按照惯例，这里仍然想办法提供最简示例。</p>
+<h2>环境</h2>
+<p>使用IDEA新建Spring项目。</p>
+<h2>Bean装配</h2>
+<p>新建一个类，命名为A，写一个简单的方法：</p>
+<p>src/spring/test/A.java</p>
+<pre><code><span class="hljs-keyword">package</span> spring.test;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/17 0017 22:04
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">A</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">play</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"这是A类"</span>);
+    }
+}</code></pre><p>这个类再简单不过，包含一个方法，会在控制台打印出字符串消息。</p>
+<p>然后在src目录新建config.xml，写一些简单的配置：</p>
+<p>src/config.xml</p>
+<pre><code><span class="hljs-meta">&lt;?xml version=<span class="hljs-string">"1.0"</span> encoding=<span class="hljs-string">"UTF-8"</span>?&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">beans</span> <span class="hljs-attr">xmlns</span>=<span class="hljs-string">"http://www.springframework.org/schema/beans"</span>
+       <span class="hljs-attr">xmlns:xsi</span>=<span class="hljs-string">"http://www.w3.org/2001/XMLSchema-instance"</span>
+       <span class="hljs-attr">xsi:schemaLocation</span>=<span class="hljs-string">"http://www.springframework.org/schema/beans
+        http://www.springframework.org/schema/beans/spring-beans.xsd"</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">bean</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"A"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"spring.test.A"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">bean</span>&gt;</span>
+
+<span class="hljs-tag">&lt;/<span class="hljs-name">beans</span>&gt;</span></code></pre><p>beans标签声明一些头信息，其中的bean标签是使配置发挥作用的地方，<code>id</code>及为bean的唯一标识，<code>class</code>则是要装配为Bean的类的全限定名。</p>
+<p>Bean装配的意义就在于，不需要显式实例化对象，而是从IOC容器中直接获取。</p>
+<p>新建B类，在不实例化A类的情况下获取A的示例：</p>
+<p>src/spring/test/B.java</p>
+<pre><code><span class="hljs-keyword">package</span> spring.test;
+
+<span class="hljs-keyword">import</span> org.springframework.context.ApplicationContext;
+<span class="hljs-keyword">import</span> org.springframework.context.support.ClassPathXmlApplicationContext;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/17 0017 22:13
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">B</span> {
+    <span class="hljs-comment">// 获取应用上下文环境</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-type">ApplicationContext</span> <span class="hljs-variable">context</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClassPathXmlApplicationContext</span>(<span class="hljs-string">"config.xml"</span>);
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-comment">// 从上下文环境取出实例</span>
+        <span class="hljs-type">A</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> (A) context.getBean(<span class="hljs-string">"A"</span>);
+        a.play();
+    }
+}</code></pre><p>直接运行B类，控制台打印出"这是A类"的消息，这便是Bean的装配。</p>
+<h2>Bean的设值注入</h2>
+<p>设值注入，即Bean标签中可配置Bean的初始参数。修改A类，为其增加一成员变量：</p>
+<p>src/spring/test/A.java</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">A</span> {
+
+    <span class="hljs-keyword">private</span> <span class="hljs-type">String</span> <span class="hljs-variable">message</span> <span class="hljs-operator">=</span> <span class="hljs-string">"消息1"</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">setMessage</span><span class="hljs-params">(String message)</span> {
+        <span class="hljs-built_in">this</span>.message = message;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">play</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"这是A类"</span>);
+        System.out.println(<span class="hljs-string">"message的内容为："</span> + <span class="hljs-built_in">this</span>.message);
+    }
+}</code></pre><p>注意必须为参数写入setter方法，这是默认的规定。A类中message的值为"消息1"。</p>
+<p>修改配置文件：</p>
+<p>src/config.xml</p>
+<pre><code><span class="hljs-tag">&lt;<span class="hljs-name">bean</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"A"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"spring.test.A"</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">property</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"message"</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"消息2"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">property</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">bean</span>&gt;</span></code></pre><p>在bean标签中加入了property标签，name为要设值的属性名，value则为值。</p>
+<p>再次运行B类，控制台打印出，message的值为消息2。</p>
+<h2>自动扫描装配Bean</h2>
+<p>删除或注释掉config.xml文件。</p>
+<p>在A类上加一个注解：</p>
+<pre><code><span class="hljs-meta">@Component</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">A</span> {
+    <span class="hljs-comment">// ...</span>
+}</code></pre><p>注解声明A类是一个组件。类中的代码内容没有变。</p>
+<p>在新建一个Config类，用于作为配置类，代替config.java：</p>
+<p>src/spring/test/Config.java</p>
+<pre><code><span class="hljs-keyword">package</span> spring.test;
+
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.Bean;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.ComponentScan;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.Configuration;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/17 0017 22:42
+ */</span>
+<span class="hljs-meta">@Configuration</span>
+<span class="hljs-meta">@ComponentScan</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Config</span> {
+}</code></pre><p>这里使用两个注解，Configuration声明这是一个配置类，ComponentScan则用于开启Bean的自动扫描。（自动扫描也可以在xml配置文件中开启）</p>
+<p>配置类中不需要写任何内容。自动扫描的意义就在于，只要是声明为组件的类，就会被自动装配到IOC。Config类中可配置要扫描的包。</p>
+<p>最后是场景类B：</p>
+<p>src/spring/test/B.java</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">B</span> {
+
+    <span class="hljs-keyword">static</span> <span class="hljs-type">ApplicationContext</span> <span class="hljs-variable">context</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">AnnotationConfigApplicationContext</span>(Config.class);
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">A</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> (A) context.getBean(<span class="hljs-string">"a"</span>);
+        a.play();
+    }
+}</code></pre><p>B类的变化在于，原先从XML配置获取上下文环境，现在是从Annotation配置中获取。</p>
+<p>运行结果和使用xml文件一致。</p>
+<p>Bean注解注册一个名为"a"的Bean到IOC，方法返回一个示例。如果需要设值，调用setter方法即可。</p>
+<h2>Java代码装配Bean</h2>
+<p>这次可以把A类上的<code>@Component</code>注解删掉。它是用于自动扫描的。</p>
+<p>Config类要做出一些修改，去掉了自动扫描的标签，取而代之的是一个Bean方法：</p>
+<p>src/spring/test/Config.java</p>
+<pre><code><span class="hljs-meta">@Configuration</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Config</span> {
+    <span class="hljs-meta">@Bean</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">A</span> <span class="hljs-title function_">a</span><span class="hljs-params">()</span> {
+        <span class="hljs-type">A</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">A</span>();
+        a.setMessage(<span class="hljs-string">"消息2"</span>);
+        <span class="hljs-keyword">return</span> a;
+    }
+}</code></pre><p>Bean注解标记的方法用于帮助装配Bean。</p>
+<p>B类不做任何修改，运行结果依旧。</p>
+<p>参考：</p>
+<ul>
+<li><a href="https://docs.spring.io/spring/docs/5.1.1.RELEASE/spring-framework-reference/core.html#beans" rel="noopener noreferrer">https://docs.spring.io/spring/docs/5.1.1.RELEASE/spring-framework-reference/core.html#beans</a></li>
+<li><a href="http://wiki.jikexueyuan.com/project/spring/java-based-configuration.html" rel="noopener noreferrer">http://wiki.jikexueyuan.com/project/spring/java-based-configuration.html</a></li>
+<li>《Spring实战（第4版）》</li>
+</ul>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/hflzkn/"><small>← 更早</small>Spring Cloud服务消费</a><a href="/usualroad/bg9ple/"><small>更新 →</small>开始使用多线程</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Spring之AOP · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/hcm67w/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Spring之AOP</h1><div class="meta"><a href="/usualroad/hcm67w/"><time datetime="2018-10-18">2018.10.18</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>A类为普通Bean，B类为切面，在获取A的实例后执行其play方法时，Spring会自动调用B中设置的切点。</p>
+<h2>注解方式配置切面</h2>
+<p>新建A类：</p>
+<p>src/test1/A.java</p>
+<pre><code><span class="hljs-keyword">package</span> test1;
+
+<span class="hljs-keyword">import</span> org.springframework.stereotype.Component;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:15
+ */</span>
+<span class="hljs-meta">@Component</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">A</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">play</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"play"</span>);
+    }
+}</code></pre><p>声明其为Component，这就是一个普通的Bean。</p>
+<p>新建B类作为切面，除了被声明为切面之外，它与普通Bean没有区别：</p>
+<p>src/test1/B.java</p>
+<pre><code><span class="hljs-keyword">package</span> test1;
+
+<span class="hljs-keyword">import</span> org.aspectj.lang.annotation.After;
+<span class="hljs-keyword">import</span> org.aspectj.lang.annotation.Aspect;
+<span class="hljs-keyword">import</span> org.aspectj.lang.annotation.Before;
+<span class="hljs-keyword">import</span> org.springframework.stereotype.Component;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:15
+ */</span>
+<span class="hljs-meta">@Aspect</span>
+<span class="hljs-meta">@Component</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">B</span> {
+    <span class="hljs-meta">@Before("execution(* test1.A.play(..))")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">before</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"before"</span>);
+    }
+
+    <span class="hljs-meta">@After("execution(* test1.A.play(..))")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">after</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"after"</span>);
+    }
+}</code></pre><p>连接点不止before和after两个。参数中"*"代表任意返回类型，".."代表任意参数类型。这里的注解配置意为，分别在test1.A.play()方法调用之前和之后调用B类中的相应方法。</p>
+<p>使用Java配置，新建Config类：</p>
+<p>src/test1/Config.java</p>
+<pre><code><span class="hljs-keyword">package</span> test1;
+
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.Bean;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.ComponentScan;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.Configuration;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.EnableAspectJAutoProxy;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:19
+ */</span>
+<span class="hljs-meta">@Configuration</span>
+<span class="hljs-meta">@EnableAspectJAutoProxy</span>
+<span class="hljs-meta">@ComponentScan</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Config</span> {
+}</code></pre><p>配置类除了开启配置和自动扫描，还使用EnableAspectJAutoProxy切面的自动代理。</p>
+<p>新建场景类Run，用于测试切面：</p>
+<p>src/Run.java</p>
+<pre><code><span class="hljs-keyword">package</span> test1;
+
+<span class="hljs-keyword">import</span> org.springframework.context.ApplicationContext;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.AnnotationConfigApplicationContext;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:20
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Run</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">ApplicationContext</span> <span class="hljs-variable">ctx</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">AnnotationConfigApplicationContext</span>(Config.class);
+        <span class="hljs-type">A</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> (A) ctx.getBean(<span class="hljs-string">"a"</span>);
+        a.play();
+    }
+}</code></pre><p>运行程序可看到before和after分别在play前后打印。</p>
+<h2>XML方式配置切面</h2>
+<p>使用xml配置的方式，类中就不需要任何注解。</p>
+<p>新建包test2，新建A类：</p>
+<p>src/test2/A.java</p>
+<pre><code><span class="hljs-keyword">package</span> test2;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:15
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">A</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">play</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"play"</span>);
+    }
+}</code></pre><p>新建B类：</p>
+<pre><code><span class="hljs-keyword">package</span> test2;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:15
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">B</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">before</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"before"</span>);
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">after</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"after"</span>);
+    }
+}</code></pre><p>只是删掉了注解。不再需要Config.java，取而代之的是config.xml:</p>
+<p>src/config.xml</p>
+<pre><code><span class="hljs-meta">&lt;?xml version=<span class="hljs-string">"1.0"</span> encoding=<span class="hljs-string">"UTF-8"</span>?&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">beans</span> <span class="hljs-attr">xmlns</span>=<span class="hljs-string">"http://www.springframework.org/schema/beans"</span>
+       <span class="hljs-attr">xmlns:xsi</span>=<span class="hljs-string">"http://www.w3.org/2001/XMLSchema-instance"</span> <span class="hljs-attr">xmlns:aop</span>=<span class="hljs-string">"http://www.springframework.org/schema/aop"</span>
+       <span class="hljs-attr">xsi:schemaLocation</span>=<span class="hljs-string">"http://www.springframework.org/schema/beans
+        http://www.springframework.org/schema/beans/spring-beans.xsd http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd"</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">bean</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"a"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"test2.A"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">bean</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">bean</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"b"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"test2.B"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">bean</span>&gt;</span>
+
+    <span class="hljs-tag">&lt;<span class="hljs-name">aop:config</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">aop:aspect</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"aspect"</span> <span class="hljs-attr">ref</span>=<span class="hljs-string">"b"</span>&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">aop:pointcut</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"point"</span> <span class="hljs-attr">expression</span>=<span class="hljs-string">"execution(* test2.A.play(..))"</span> /&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">aop:before</span> <span class="hljs-attr">method</span>=<span class="hljs-string">"before"</span> <span class="hljs-attr">pointcut-ref</span>=<span class="hljs-string">"point"</span> /&gt;</span>
+            <span class="hljs-tag">&lt;<span class="hljs-name">aop:after</span> <span class="hljs-attr">method</span>=<span class="hljs-string">"after"</span> <span class="hljs-attr">pointcut-ref</span>=<span class="hljs-string">"point"</span> /&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">aop:aspect</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">aop:config</span>&gt;</span>
+
+<span class="hljs-tag">&lt;/<span class="hljs-name">beans</span>&gt;</span></code></pre><p>这里的配置效果和注解配置是一样的。最后是运行类Run：</p>
+<p>src/test2/Run.java</p>
+<pre><code><span class="hljs-keyword">package</span> test2;
+
+<span class="hljs-keyword">import</span> org.springframework.context.ApplicationContext;
+<span class="hljs-keyword">import</span> org.springframework.context.annotation.AnnotationConfigApplicationContext;
+<span class="hljs-keyword">import</span> org.springframework.context.support.ClassPathXmlApplicationContext;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 16:20
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Run</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">ApplicationContext</span> <span class="hljs-variable">ctx</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClassPathXmlApplicationContext</span>(<span class="hljs-string">"config.xml"</span>);
+        <span class="hljs-type">A</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> (A) ctx.getBean(<span class="hljs-string">"a"</span>);
+        a.play();
+    }
+}</code></pre><p>运行效果一致。</p>
+<p>参考：</p>
+<ul>
+<li><a href="http://wiki.jikexueyuan.com/project/spring/aop-with-spring-framenwork/xml-schema-based-aop-with-spring.html" rel="noopener noreferrer">http://wiki.jikexueyuan.com/project/spring/aop-with-spring-framenwork/xml-schema-based-aop-with-spring.html</a></li>
+<li>《Spring实战（第4版）》</li>
+</ul>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/bg9ple/"><small>← 更早</small>开始使用多线程</a><a href="/usualroad/ectd2z/"><small>更新 →</small>AKKA之Hello World（Scala）</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

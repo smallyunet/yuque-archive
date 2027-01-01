@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>2019.04.02 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/buglog/qaihxh/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>2019.04.02</h1><div class="meta"><a href="/buglog/qaihxh/"><time datetime="2019-04-02">2019.04.02</time></a><a href="/?book=buglog">BUG日志</a><span>有删改</span></div><div class="full"><p>阿里java规范有一条是说，判断尽量用区间而不是直接等于， if ( a &gt; 3) 之类</p>
+<p>于是，有一段代码写</p>
+<p>if ( amount &lt; 0 ) {</p>
+<p>yesterday / amount;</p>
+<p>}</p>
+<p>这里的问题是，amount有可能小于0，实际运行会出错。</p>
+<p>只需要 != 0 ，排除 0除 的情况就可以了。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/buglog/hq1gic/"><small>← 更早</small>2019.03.30</a><a href="/buglog/hqf0xy/"><small>更新 →</small>2019.04.03</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

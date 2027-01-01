@@ -1,0 +1,200 @@
+:root {
+  --quiet: #70757b;
+  --separator: #e9ebed;
+  color-scheme: light dark;
+  --ink: #181818;
+  --muted: #596b7c;
+  --paper: #fff;
+  --blue: #285f94;
+  --line: #d6dee6;
+  --soft: #f2f5f8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --quiet: #9ba1a9;
+    --separator: #30343a;
+    --ink: #e6ebf1;
+    --muted: #a1b2c2;
+    --paper: #161a1f;
+    --blue: #97c7f7;
+    --line: #37414b;
+    --soft: #212830;
+  }
+}
+* { box-sizing: border-box }
+[hidden], :empty:is(#status, .gallery) { display: none }
+body {
+  width: min(720px, 100% - 40px);
+  margin: auto;
+  padding: 52px 0 36px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.75 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+a, button { color: var(--blue); text-decoration: none }
+button, input, select { padding: 0; font: inherit; background: transparent; border: 0; min-width: 0 }
+button, select { cursor: pointer; min-height: 40px }
+a:hover, button:hover { text-decoration: underline; text-underline-offset: 4px }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+.skip:not(:focus) { position: absolute; clip-path: inset(50%) }
+.mast, nav, form, .search, footer, .meta, .actions, .gallery {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mast, footer { justify-content: space-between; flex-wrap: wrap; font-size: 14px }
+h1, h2, p { margin: 0 }
+h1 { font-size: 25px; font-weight: 650 }
+#categories { gap: 32px; margin-top: 24px; border-bottom: 1px solid var(--line) }
+nav a { flex: none; color: var(--muted); line-height: 46px; outline-offset: -2px }
+nav a[aria-current] { color: var(--blue); font-weight: 650 }
+#categories a[aria-current] { box-shadow: inset 0 -2px }
+small { font-size: 13px; margin-left: 3px; font-variant-numeric: tabular-nums }
+#years { gap: 25px; overflow-x: auto; scrollbar-width: none; font-size: 14px; margin: 6px 0 }
+#years a[aria-current] { text-decoration: underline; text-underline-offset: 6px }
+form, footer, #status, .meta, .actions { font-size: 14px; color: var(--muted) }
+form { margin-bottom: 6px }
+.search, select { background: var(--soft); border-radius: 7px; padding: 0 12px; height: 40px; color: var(--muted) }
+.search { flex: 1; min-width: 0; gap: 8px }
+.search svg { flex: none }
+input { width: 100%; color: var(--ink) }
+input::placeholder { color: var(--muted) }
+select { max-width: 35%; width: 145px }
+#status { padding: 12px 0 }
+article { border-bottom: 1px solid var(--separator); padding: 26px 0 30px; scroll-margin-top: 12px; overflow-wrap: anywhere }
+.meta { font-size: 12px; color: var(--quiet); flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-variant-numeric: tabular-nums }
+.meta a { color: inherit; line-height: 32px }
+
+:target .meta a:first-child { color: var(--blue); font-weight: bold }
+h2 { font-size: 19px; font-weight: 620; line-height: 1.55; margin-bottom: 9px }
+h2 button { text-align: left; color: inherit; min-height: 0; overflow-wrap: anywhere }
+h2 button:hover { color: var(--blue); text-decoration: none }
+.notice { color: var(--muted); font-size: 14px }
+.full, .reply { font-size: 17px; line-height: 1.85 }
+.reply, .plain { white-space: pre-wrap }
+.full p + p { margin-top: .8em }
+.full pre { padding: 10px; background: var(--soft); overflow: auto }
+.full { overflow-x: auto }
+.full a { text-decoration: underline; text-underline-offset: 3px }
+.full ul, .full ol { padding-left: 1.4em }
+footer { padding-top: 22px }
+@media (max-width: 600px) {
+  body { width: calc(100% - 32px); padding-top: 22px }
+  h1 { font-size: 19px }
+  .mast, .meta { font-size: 12px; gap: 6px }
+  #categories { gap: 22px; margin-top: 14px }
+  #years { gap: 20px }
+  form { gap: 7px }
+  input { font-size: 16px }
+  input::placeholder { font-size: 13px }
+  .search, select { padding-inline: 8px }
+  select { width: 100px }
+  article { padding: 21px 0 24px }
+  h2 { font-size: 18px }
+  .full, .reply, .preview { font-size: 16px }
+}
+
+/* Keep the compact horizontal navigation on narrow screens. */
+#years small, #categories small { display: none }
+@media (min-width: 960px) {
+  .layout {
+    display: grid;
+    /* Keep the feed centered and borrow space from the left margin. */
+    --gutter: clamp(140px, 50vw - 390px, 200px);
+    margin-inline-start: calc(-1 * var(--gutter));
+    grid-template-columns: calc(var(--gutter) - 32px) minmax(0, 1fr);
+    column-gap: 32px;
+    margin-top: 32px;
+  }
+  .rail {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rail #years, .rail #categories {
+    display: block;
+    margin: 0;
+    border: none;
+    overflow: visible;
+    font-size: 14px;
+  }
+  .rail #years > a, .rail #categories > a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    line-height: 38px;
+    padding: 0 8px;
+    color: var(--quiet);
+    text-decoration: none;
+    outline-offset: -2px;
+  }
+  .rail #years small, .rail #categories small {
+    display: inline;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  .rail #years a[aria-current], .rail #categories a[aria-current] {
+    box-shadow: none;
+    color: var(--blue);
+    font-weight: 650;
+    text-decoration: none;
+  }
+  .rail nav a:hover { color: var(--blue) }
+  .rail small { opacity: .78 }
+  .rail :is(a, button):is(:hover, :focus-visible) small { opacity: 1 }
+  .date-year { display: none }
+  .feed { min-width: 0 }
+  body { width: min(740px, 100% - 320px); padding-top: 36px }
+  .rail #categories { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line) }
+  .full, .reply, .preview { font-size: 17px; line-height: 1.85 }
+  article { padding: 28px 0 20px }
+  #status { padding: 8px 0 0; font-size: 12px; color: var(--quiet) }
+}
+.summary { color: var(--quiet); font-size: 13px; margin-top: 5px; font-variant-numeric: tabular-nums }
+#categories { overflow-x:auto; scrollbar-width:thin }
+#years, #categories { overscroll-behavior-inline:contain }
+.mast a, footer a { padding: 6px 0 }
+.preview, .full { line-height:1.85; display:flow-root }
+.preview p + p { margin-top:.7em }
+.preview > :last-child, .full > :last-child { margin-bottom:0 }
+article h2 a { color:inherit }
+article h2 a:hover { color:var(--blue); text-decoration:none }
+.more { display:inline-block; font-size:14px; margin-top:8px }
+.meta span { font-size:12px }
+.meta a:hover { color:var(--blue) }
+.reader article { border:none; padding-bottom: 36px }
+.reader .meta { margin:6px 0 28px }
+.reader .full h1, .reader .full h2 { font-size:1.23em; margin:1.6em 0 .55em }
+.reader .full > :first-child { margin-top:0 }
+.reader h3, .reader h4 { margin:1.5em 0 .6em }
+blockquote { border-left:3px solid var(--line); padding-left:1em; margin:1.2em 0; color:var(--muted) }
+hr { border:0; border-top:1px solid var(--separator); margin:1.8em 0 }
+code { font: .88em/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; background:var(--soft); border-radius:4px; padding:.12em .28em }
+.full pre { padding:16px; border-radius:8px; line-height:1.55; tab-size:4 }
+pre code { padding:0; font-size:14px; white-space:pre }
+.hljs-keyword,.hljs-tag,.hljs-name,.hljs-literal { color:#93375c }
+.hljs-string,.hljs-attr,.hljs-regexp { color:#176840 }
+.hljs-title,.hljs-number,.hljs-type { color:var(--blue) }
+.hljs-comment { color:var(--muted); font-style:italic }
+@media (prefers-color-scheme:dark) {
+  .hljs-keyword,.hljs-tag,.hljs-name,.hljs-literal { color:#ff99be }
+  .hljs-string,.hljs-attr,.hljs-regexp { color:#8fdbad }
+}
+.neighbors { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:20px; border-block:1px solid var(--separator); padding:20px 0; font-size:15px; overflow-wrap:anywhere }
+.neighbors a:last-child { text-align:right }
+.neighbors small { display:block; color:var(--muted); margin:0 0 4px }
+@media(max-width:959px){
+  #categories { gap:18px; font-size:14px; flex-wrap:wrap; row-gap:0 }
+  #categories a { line-height:40px }
+  #years { gap:18px }
+}
+@media(max-width:480px){
+  #categories { justify-content:space-between; gap:6px; font-size:13px }
+  .reader h1 { font-size:22px }
+}

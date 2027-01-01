@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>2019.02.19 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/buglog/pdizph/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>2019.02.19</h1><div class="meta"><a href="/buglog/pdizph/"><time datetime="2019-02-19">2019.02.19</time></a><a href="/?book=buglog">BUG日志</a><span>有删改</span></div><div class="full"><p>场景：接收String类型的参数，写入到int型的MySQL中。</p>
+<p>描述：入参给予默认值时，除了判断为空为null的情况，还存在为"null"的情况，即字符串的null无法解析为数字。</p>
+<p>解决：判断入参是否能够解析为数字，1.正则校验，2.捕获异常。</p>
+<p>问题：接收16位String数字日期"20190219181300000"，写到String型MySQL中。</p>
+<p>描述：有可能接收到类似"2019年02月19日 18时13分00秒000毫秒"的数据。</p>
+<p>解决：正则校验，当参数不全为[0-9]，给定默认值为当前时间。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><span></span><a href="/buglog/dkha2d/"><small>更新 →</small>2019.02.21</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

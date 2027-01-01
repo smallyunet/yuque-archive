@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>用Java实现字符串匹配的KMP算法 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/kmp-algorithm-for-string-matching-in-java/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>用Java实现字符串匹配的KMP算法</h1><div class="meta"><a href="/usualroad/kmp-algorithm-for-string-matching-in-java/"><time datetime="2018-08-13">2018.08.13</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>以下是在阅读 <a href="http://www.ruanyifeng.com/blog/2013/05/Knuth%E2%80%93Morris%E2%80%93Pratt_algorithm.html" rel="noopener noreferrer">字符串匹配的KMP算法</a> 后的代码实现。</p>
+<h2>未使用KMP</h2>
+<p>即朴素算法，或暴力算法，依次循环遍历字符串，如果不匹配则从子字符串的首位 + 1处开始再次遍历。</p>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">T</span> {
+    <span class="hljs-comment">/**
+     * 主方法，测试流程控制
+     * <span class="hljs-doctag">@param</span> args
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">String</span> <span class="hljs-variable">f</span> <span class="hljs-operator">=</span> <span class="hljs-string">"BBC ABCDAB ABCDABCDABDE"</span>;
+        <span class="hljs-type">String</span> <span class="hljs-variable">s</span> <span class="hljs-operator">=</span> <span class="hljs-string">"ABCDABD"</span>;
+        <span class="hljs-comment">// 调用搜索函数</span>
+        System.out.println(<span class="hljs-keyword">new</span> <span class="hljs-title class_">T</span>().test(f, s));
+    }
+
+    <span class="hljs-comment">/**
+     * 搜索函数，判断一个字符串是否包含另一个字符串
+     * <span class="hljs-doctag">@param</span> f 父字符串
+     * <span class="hljs-doctag">@param</span> s 子字符串
+     * <span class="hljs-doctag">@return</span> 首字母位置索引
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">test</span><span class="hljs-params">(String f, String s)</span> {
+        <span class="hljs-type">char</span>[] <span class="hljs-variable">fc</span> <span class="hljs-operator">=</span> f.toCharArray();    <span class="hljs-comment">// 字符串转字符数组</span>
+        <span class="hljs-type">char</span>[] <span class="hljs-variable">sc</span> <span class="hljs-operator">=</span> s.toCharArray();
+        <span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>, j = <span class="hljs-number">0</span>;   <span class="hljs-comment">// 定义指针</span>
+
+        <span class="hljs-keyword">while</span> (i &lt; fc.length &amp;&amp; j &lt; sc.length) {
+            <span class="hljs-keyword">if</span> (fc[i] == sc[j]) {   <span class="hljs-comment">// 如果当前字符相同，同时移动指针到下一位</span>
+                i++;
+                j++;
+            } <span class="hljs-keyword">else</span> {    <span class="hljs-comment">// 如果当前字符不同</span>
+                i = i - j + <span class="hljs-number">1</span>;  <span class="hljs-comment">// 父字符串回到 子字符串首位 +1  的位置</span>
+                j = <span class="hljs-number">0</span>;      <span class="hljs-comment">// 子字符串回到0</span>
+            }
+        }
+
+        <span class="hljs-comment">// while循环执行结束，所有字符串已搜索</span>
+        <span class="hljs-keyword">if</span> (j == sc.length) {   <span class="hljs-comment">// 如果子字符串的索引值和其长度相等，说明找到了完整的匹配</span>
+            <span class="hljs-keyword">return</span> i - j;   <span class="hljs-comment">// 返回子字符串首字母出现的位置</span>
+        } <span class="hljs-keyword">else</span> {    <span class="hljs-comment">// 否则返回-1</span>
+            <span class="hljs-keyword">return</span> -<span class="hljs-number">1</span>;
+        }
+    }
+}</code></pre><h2>使用了KMP</h2>
+<p>KMP算法对朴素算法的优化点在于，省去了一些不必要的遍历。朴素算法在不匹配时会回到子字符串首位 + 1的位置，而KMP会从子字符串 + n的位置开始，n的值由字符串动态确定：</p>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">KMP</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">String</span> <span class="hljs-variable">f</span> <span class="hljs-operator">=</span> <span class="hljs-string">"BBC ABCDAB ABCDABCDABDE"</span>;
+        <span class="hljs-type">String</span> <span class="hljs-variable">s</span> <span class="hljs-operator">=</span> <span class="hljs-string">"ABCDABD"</span>;
+        System.out.println(<span class="hljs-keyword">new</span> <span class="hljs-title class_">KMP</span>().kmp(f, s));
+    }
+
+    <span class="hljs-comment">/**
+     * 使用KMP算法的搜索函数
+     * <span class="hljs-doctag">@param</span> f 父字符串
+     * <span class="hljs-doctag">@param</span> s 子字符串
+     * <span class="hljs-doctag">@return</span> 首字母位置索引
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">kmp</span> <span class="hljs-params">(String f, String s)</span> {
+        <span class="hljs-type">char</span>[] <span class="hljs-variable">fc</span> <span class="hljs-operator">=</span> f.toCharArray();
+        <span class="hljs-type">char</span>[] <span class="hljs-variable">sc</span> <span class="hljs-operator">=</span> s.toCharArray();
+
+        <span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>, j = <span class="hljs-number">0</span>;   <span class="hljs-comment">// 定义指针</span>
+        <span class="hljs-keyword">while</span> (i &lt; fc.length &amp;&amp; j &lt; sc.length) {
+            <span class="hljs-keyword">if</span> (fc[i] == sc[j]) {   <span class="hljs-comment">// 如果当前字符相同，同时移动指针到下一位</span>
+                i++;
+                j++;
+            } <span class="hljs-keyword">else</span> {    <span class="hljs-comment">// 如果当前字符不同</span>
+                <span class="hljs-type">int</span> <span class="hljs-variable">move</span> <span class="hljs-operator">=</span> i - j - <span class="hljs-built_in">this</span>.next(s, j); <span class="hljs-comment">// 移位数 = 已匹配的字符数 - 对应的部分匹配值</span>
+                i = i - j + <span class="hljs-number">1</span> + move;  <span class="hljs-comment">// 父字符串回到 子字符串首位 + 移位位数 的位置</span>
+                j = <span class="hljs-number">0</span>;      <span class="hljs-comment">// 子字符串回到0</span>
+            }
+        }
+
+        <span class="hljs-comment">// while循环执行结束，所有字符串已搜索</span>
+        <span class="hljs-keyword">if</span> (j == sc.length) {   <span class="hljs-comment">// 如果子字符串的索引值和其长度相等，说明找到了完整的匹配</span>
+            <span class="hljs-keyword">return</span> i - j;   <span class="hljs-comment">// 返回子字符串首字母出现的位置</span>
+        } <span class="hljs-keyword">else</span> {    <span class="hljs-comment">// 否则返回-1</span>
+            <span class="hljs-keyword">return</span> -<span class="hljs-number">1</span>;
+        }
+    }
+
+    <span class="hljs-comment">/**
+     * 根据KMP模式匹配表的算法，返回部分匹配值
+     * <span class="hljs-doctag">@param</span> s 计算部分匹配的字符串
+     * <span class="hljs-doctag">@param</span> index 位置索引
+     * <span class="hljs-doctag">@return</span> 部分匹配值
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">next</span><span class="hljs-params">(String s, <span class="hljs-type">int</span> index)</span> {
+        s = s.substring(<span class="hljs-number">0</span>, index + <span class="hljs-number">1</span>);  <span class="hljs-comment">// 截取需要部分匹配的字符串</span>
+
+        <span class="hljs-comment">// 循环判断字符串长度-1次</span>
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>; i &lt;= index; i++) {  <span class="hljs-comment">// i从1开始，因为传入的参数为索引值，需要使用的是字符串长度</span>
+            <span class="hljs-type">String</span> <span class="hljs-variable">sStart</span> <span class="hljs-operator">=</span> s.substring(<span class="hljs-number">0</span>, i);  <span class="hljs-comment">// 前缀</span>
+            <span class="hljs-type">String</span> <span class="hljs-variable">sEnd</span> <span class="hljs-operator">=</span> s.substring(s.length() - i, s.length());  <span class="hljs-comment">// 后缀</span>
+            <span class="hljs-keyword">if</span> (sStart.equals(sEnd)) {  <span class="hljs-comment">// 如果前缀后缀相等</span>
+                <span class="hljs-keyword">return</span> sStart.length(); <span class="hljs-comment">// 返回匹配值</span>
+            }
+        }
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+}</code></pre><p>对于KMP算法，可先生成部分匹配表，在搜索中直接查表，或者向上面代码那样，使用一个<code>next()</code>函数，根据传入的字符串和位置索引，返回相应的部分匹配值。</p>
+<p>KMP算法的实现代码与朴素算法的实现代码只有两处不同，一处是朴素算法为<code>i = i - j + 1</code>，KMP算法为<code>i = i - j + move</code>，move根据相应计算规则得到。另一处是新增了<code>next()</code>方法，这也是必然的，因为move的取值基于<code>next()</code>方法。</p>
+<h2>性能测试</h2>
+<p>KMP算法相比朴素算法真的有性能上的提高吗？写代码来测试一下。</p>
+<p>首先是普速算法使用的<code>T</code>类，修改主方法：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+		<span class="hljs-comment">// 生成很长的字符串</span>
+        <span class="hljs-type">StringBuffer</span> <span class="hljs-variable">ft</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">StringBuffer</span>(<span class="hljs-string">"BBC ABCDAB ABCDABCDABDE"</span>);
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">1000000</span>; i++) {
+            ft.append(<span class="hljs-string">"BBC ABCDAB ABCDABCDABDE"</span>);
+        }
+
+        <span class="hljs-type">String</span> <span class="hljs-variable">f</span> <span class="hljs-operator">=</span> ft.toString();
+        <span class="hljs-comment">// 字符串永远匹配不到，会搜索父字符串的全部长度，便于测试</span>
+        <span class="hljs-type">String</span> <span class="hljs-variable">s</span> <span class="hljs-operator">=</span> <span class="hljs-string">"666"</span>;
+
+        <span class="hljs-comment">// 记录并打印运行时长</span>
+        <span class="hljs-type">long</span> <span class="hljs-variable">startTime</span> <span class="hljs-operator">=</span> System.currentTimeMillis();
+        <span class="hljs-keyword">new</span> <span class="hljs-title class_">T</span>().test(f, s);
+        <span class="hljs-type">long</span> <span class="hljs-variable">endTime</span> <span class="hljs-operator">=</span> System.currentTimeMillis();
+
+        System.out.println(endTime - startTime);
+    }</code></pre><p>这里生成了一个很长的字符串，长度为<code>BBC ABCDAB ABCDABCDABDE</code>的长度乘以1后面6个0。</p>
+<p>运行代码，输出的数字单位为毫秒，不同的硬件配置运行效率不同。我的测试结果基本浮动在120ms ~ 150ms之间。</p>
+<p>用同样的方式测试使用了KMP算法的<code>KMP</code>类，只需修改上面相应的调用语句为：</p>
+<pre><code><span class="hljs-keyword">new</span> <span class="hljs-title class_">KMP</span>().kmp(f, s);</code></pre><p>程序运行时间浮动在50ms左右。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/context-in-react/"><small>← 更早</small>React中的Context</a><a href="/usualroad/react-state-management-library-redux/"><small>更新 →</small>React状态管理库Redux</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

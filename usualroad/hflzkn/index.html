@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Spring Cloud服务消费 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/hflzkn/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>Spring Cloud服务消费</h1><div class="meta"><a href="/usualroad/hflzkn/"><time datetime="2018-10-07">2018.10.07</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><p>Ribbon和Feign都可以实现服务消费。上一部分的server用于发现服务，client提供服务。这里的Ribbon或Feign都是使用cllient提供的服务。当client不止一个示例，是一个集群的时候，Ribbon和Feign都内置支持负载均衡。</p>
+<h2>Ribbon</h2>
+<p>新建模块ribbon，添加两个依赖Server和Ribbon。</p>
+<p>添加一些简单的配置：</p>
+<p>ribbon/src/main/resources/Application.yml</p>
+<pre><code><span class="hljs-attr">eureka:</span>
+  <span class="hljs-attr">client:</span>
+    <span class="hljs-attr">serviceUrl:</span>
+      <span class="hljs-attr">defaultZone:</span> <span class="hljs-string">http://localhost:8761/eureka/</span>
+<span class="hljs-attr">server:</span>
+  <span class="hljs-attr">port:</span> <span class="hljs-number">8764</span>
+<span class="hljs-attr">spring:</span>
+  <span class="hljs-attr">application:</span>
+    <span class="hljs-attr">name:</span> <span class="hljs-string">service-ribbon</span></code></pre><p>给RibbonApplication类加上两个注解<code>@EnableEurekaClient</code>和<code>@EnableDiscoveryClient</code>，让服务可以被发现，并且声明是一个服务消费者，同时还要注入一个Bean：</p>
+<p>ribbon\src\main\java\net\smallyu\java\ribbon\RibbonApplication.java</p>
+<pre><code><span class="hljs-meta">@SpringBootApplication</span>
+<span class="hljs-meta">@EnableDiscoveryClient</span>
+<span class="hljs-meta">@EnableEurekaClient</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RibbonApplication</span> {
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        SpringApplication.run(RibbonApplication.class, args);
+    }
+
+    <span class="hljs-meta">@Bean</span>
+    <span class="hljs-meta">@LoadBalanced</span>
+    <span class="hljs-type">RestTemplate</span> <span class="hljs-title function_">restTemplate</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">RestTemplate</span>();
+    }
+}</code></pre><p>将RestTemplate注入到IOC容器。<code>@LoadBalanced</code>注解开启了负载均衡。这里无法体现，可以在8762启动client2实例后，修改配置端口为8763，启动多实例，模拟集群。</p>
+<p>新建一个控制器，调用自动装配的RestApplication类，消费8762端口的service-hi服务：</p>
+<p>ribbon\src\main\java\net\smallyu\java\ribbon\HelloController.java</p>
+<pre><code><span class="hljs-meta">@RestController</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">HelloController</span> {
+
+    <span class="hljs-meta">@Autowired</span>
+    RestTemplate restTemplate;
+
+    <span class="hljs-meta">@RequestMapping("/hi")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">hi</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> restTemplate.getForObject(<span class="hljs-string">"http://SERVICE-HI/hi"</span>, String.class);
+    }
+}</code></pre><p>程序会自动将服务名<code>SERVICE-HI</code>解析为服务地址。服务名是便于多实例，使用负载均衡的配置。</p>
+<p>访问 <code>http://localhost:8764/hi</code> ，页面会打印出在8762端口的服务内容 Hello World。</p>
+<h2>Feign</h2>
+<p>新建模块feign，依赖为Server和Feign。配置文件类似：</p>
+<p>feign\src\main\resources\Application.yml</p>
+<pre><code><span class="hljs-attr">eureka:</span>
+  <span class="hljs-attr">client:</span>
+    <span class="hljs-attr">serviceUrl:</span>
+      <span class="hljs-attr">defaultZone:</span> <span class="hljs-string">http://localhost:8761/eureka/</span>
+<span class="hljs-attr">server:</span>
+  <span class="hljs-attr">port:</span> <span class="hljs-number">8765</span>
+<span class="hljs-attr">spring:</span>
+  <span class="hljs-attr">application:</span>
+    <span class="hljs-attr">name:</span> <span class="hljs-string">service-feign</span></code></pre><p>FeignApplication的内容不需要多做修改，只要添加三个注解：</p>
+<p>feign\src\main\java\net\smallyu\java\feign\FeignApplication.java</p>
+<pre><code><span class="hljs-meta">@SpringBootApplication</span>
+<span class="hljs-meta">@EnableEurekaClient</span>
+<span class="hljs-meta">@EnableDiscoveryClient</span>
+<span class="hljs-meta">@EnableFeignClients</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">FeignApplication</span> {
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        SpringApplication.run(FeignApplication.class, args);
+    }
+}</code></pre><p>使用Feign需要新建一个接口：</p>
+<p>feign\src\main\java\net\smallyu\java\feign\SchedualServiceHi.java</p>
+<pre><code><span class="hljs-meta">@FeignClient(value = "service-hi")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">interface</span> <span class="hljs-title class_">SchedualServiceHi</span> {
+    <span class="hljs-meta">@RequestMapping("hi")</span>
+    <span class="hljs-type">String</span> <span class="hljs-title function_">sayHelloFromClient</span><span class="hljs-params">()</span>;
+}</code></pre><p>@FeignClient的参数为服务名，sayHelloFromClient是个随意的方法名，重在其上的RequestMapping。</p>
+<p>使用控制器调用方法：</p>
+<p>feign\src\main\java\net\smallyu\java\feign\HiController.java</p>
+<pre><code><span class="hljs-meta">@RestController</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">HiController</span> {
+
+    <span class="hljs-meta">@Autowired</span>
+    SchedualServiceHi schedualServiceHi;
+
+    <span class="hljs-meta">@RequestMapping("hi")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">hi</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> schedualServiceHi.sayHelloFromClient();
+    }
+}</code></pre><p>SchedualServiceHi会在程序运行时自动装配。这里从Feign消费者8765的hi路由调用了service-hi的hi路由。</p>
+<p>访问 <code>http://localhost:8765/hi</code> ，依然可以看到Hello World。Feign默认开启负载均衡。</p>
+<hr />
+<p>参考：</p>
+<ul>
+<li><a href="https://www.fangzhipeng.com/springcloud/2018/08/30/sc-f2-ribbon/" rel="noopener noreferrer">SpringCloud教程第2篇：Ribbon(F版本)</a></li>
+<li><a href="https://www.fangzhipeng.com/springcloud/2018/08/30/sc-f3-feign/" rel="noopener noreferrer">SpringCloud教程第3篇：feign（F版本）</a></li>
+</ul>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/hhqrzw/"><small>← 更早</small>Spring Cloud服务注册与发现</a><a href="/usualroad/fv0x0f/"><small>更新 →</small>Spring之Bean装配</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>2019.03.08 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/buglog/gbseya/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>2019.03.08</h1><div class="meta"><a href="/buglog/gbseya/"><time datetime="2019-03-08">2019.03.08</time></a><a href="/?book=buglog">BUG日志</a><span>有删改</span></div><div class="full"><p>问题：页面数据未展示</p>
+<p>排查：</p>
+<p>1 . 数据库读写库未同步；不确定</p>
+<p>2 . 查询语句在SQL中加了where条件，导致数据查不出来；不好排查</p>
+<p>3 . 发现接口可以查到数据，有可能前端页面做了过滤；不是</p>
+<p>4 . 原因在于有一条js语句写错了</p>
+<p>解析数字写成了 Integer.parseInt() ，找不到对象Integer。本以为在脚本中语句有错也不会影响后续语句执行</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/buglog/iuv3tr/"><small>← 更早</small>2019.03.07</a><a href="/buglog/awkzny/"><small>更新 →</small>2019.03.11</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

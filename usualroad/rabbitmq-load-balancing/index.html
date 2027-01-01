@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>RabbitMQ的负载均衡（Python） · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/rabbitmq-load-balancing/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>RabbitMQ的负载均衡（Python）</h1><div class="meta"><a href="/usualroad/rabbitmq-load-balancing/"><time datetime="2018-09-13">2018.09.13</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><p>参考：<a href="https://www.rabbitmq.com/tutorials/tutorial-two-python.html" rel="noopener noreferrer">https://www.rabbitmq.com/tutorials/tutorial-two-python.html</a></p>
+<h2>默认分发方式</h2>
+<p>先观察一下当存在多个消息接收者时，RabbitMQ的处理方式。</p>
+<p>基于前面的Hello World代码，修改send.py，另存为new_tasks.py：</p>
+<p>new_tasks.py</p>
+<pre><code><span class="hljs-keyword">import</span> pika
+<span class="hljs-keyword">import</span> sys    <span class="hljs-comment"># 导入sys包</span>
+
+connection = pika.<span class="hljs-title function_ invoke__">BlockingConnection</span>(pika.<span class="hljs-title function_ invoke__">ConnectionParameters</span>(<span class="hljs-string">'localhost'</span>))
+channel = connection.<span class="hljs-title function_ invoke__">channel</span>()
+
+channel.<span class="hljs-title function_ invoke__">queue_declare</span>(queue=<span class="hljs-string">'hello'</span>)
+
+<span class="hljs-comment"># 定义变量，接收来自终端的参数</span>
+message = <span class="hljs-string">' '</span>.<span class="hljs-title function_ invoke__">join</span>(sys.<span class="hljs-property">arg</span>v[<span class="hljs-number">1</span>:]) <span class="hljs-keyword">or</span> <span class="hljs-string">"Hello World!"</span>
+
+<span class="hljs-comment"># 修改body为message变量</span>
+channel.<span class="hljs-title function_ invoke__">basic_publish</span>(exchange=<span class="hljs-string">''</span>, routing_key=<span class="hljs-string">'hello'</span>, body=message)
+
+<span class="hljs-comment"># 修改打印信息</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-string">"发送字符串: %r"</span> % message)
+connection.<span class="hljs-title function_ invoke__">close</span>()</code></pre><p>修改receive.py，另存为worker.py：</p>
+<p>worker.py</p>
+<pre><code><span class="hljs-keyword">import</span> pika
+<span class="hljs-keyword">import</span> time    <span class="hljs-comment"># 导入time包</span>
+
+connection = pika.<span class="hljs-title function_ invoke__">BlockingConnection</span>(pika.<span class="hljs-title function_ invoke__">ConnectionParameters</span>(host=<span class="hljs-string">'localhost'</span>))
+channel = connection.<span class="hljs-title function_ invoke__">channel</span>()
+
+channel.<span class="hljs-title function_ invoke__">queue_declare</span>(queue=<span class="hljs-string">'hello'</span>)
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">callback</span>(<span class="hljs-params">ch, method, properties, body</span>):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">"接收到字符串: %r"</span> % body)
+    time.<span class="hljs-title function_ invoke__">sleep</span>(body.<span class="hljs-title function_ invoke__">count</span>(<span class="hljs-string">b'.'</span>))    <span class="hljs-comment"># 消息中有几个点就等待几秒，模拟耗时任务</span>
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">"完成"</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">'等待接收消息中...'</span>)
+channel.<span class="hljs-title function_ invoke__">start_consuming</span>()</code></pre><p>打开两个终端窗口，运行<code>python worker.py</code>。</p>
+<p>再新建一个窗口，用于发送消息。</p>
+<p>可见RabbitMQ默认将消息均匀分发到两个worker。</p>
+<p>应用系统中，如果奇数消息耗时较多，且全部分发到窗口1，偶数消息耗时较少，全部分发到窗口2，这显然是不合理的，需要让程序拥有自动分配任务的功能。</p>
+<h2>消息确认</h2>
+<p>消息确认用于消息接收者，在接收到消息后发回一个接收到消息的确认消息。这一点用于后面的操作。</p>
+<p>修改worker.py文件，去掉<code>no_ack=true</code>参数，并在回调函数中加入一条语句：</p>
+<pre><code><span class="hljs-keyword">def</span> <span class="hljs-title function_">callback</span>(<span class="hljs-params">ch, method, properties, body</span>):
+    <span class="hljs-built_in">print</span> <span class="hljs-string">" [x] Received %r"</span> % (body,)
+    time.<span class="hljs-title function_ invoke__">sleep</span>( body.<span class="hljs-title function_ invoke__">count</span>(<span class="hljs-string">'.'</span>) )
+    <span class="hljs-built_in">print</span> <span class="hljs-string">" [x] Done"</span>
+    ch.<span class="hljs-title function_ invoke__">basic_ack</span>(delivery_tag = method.<span class="hljs-property">delivery_tag</span>)    <span class="hljs-comment"># 消息确认</span>
+
+channel.<span class="hljs-title function_ invoke__">basic_consume</span>(callback, queue=<span class="hljs-string">'hello'</span>)    <span class="hljs-comment"># 去掉了第三个参数</span></code></pre><p>有了消息确认后，如果程序终止，消息会被重发到另一个接收者，比如上面两个接收者窗口的情况，一个包含1、3，另一个包含2、4，关闭第一个窗口中的程序，第二个窗口会接收重发的消息。</p>
+<p>再次运行一个新的接收者程序，终止此时包含2、4、1、3的窗口程序，新窗口会接收到所有消息。</p>
+<p>消息自动按照时间排序。</p>
+<p>当然这还不能解决负载均衡的问题。</p>
+<h2>数据持久化</h2>
+<p>现在的消息记录并没有被系统保存，终止程序，消息被销毁。只需要在声明消息队列时加上<code>durable=Ture</code>参数，消息便会被RabbitMQ系统保存。</p>
+<pre><code>channel.<span class="hljs-title function_ invoke__">queue_declare</span>(queue=<span class="hljs-string">'hello'</span>, durable=<span class="hljs-literal">True</span>)</code></pre><p>这样写程序会报错，因为我们之前定义过不带持久化参数的hello队列，系统不允许重复声明队列。可以更改队列名称来解决这个问题，注意new_tasks和worker都要更改：</p>
+<pre><code>channel.<span class="hljs-title function_ invoke__">queue_declare</span>(queue=<span class="hljs-string">'task_queue'</span>, durable=<span class="hljs-literal">True</span>)</code></pre><p>这只是声明了队列属性，完成消息队列持久化还需要在发送消息时传入参数，通知系统这条消息需要持久化：</p>
+<pre><code>channel.basic_publish(exchange='',
+                      routing_key="task_queue",
+                      body=message,
+                      properties=pika.BasicProperties(
+                         delivery_mode = 2,    # 持久化模式
+                      ))</code></pre><p>到此也仍然没有解决负载均衡的问题。</p>
+<h2>负载均衡</h2>
+<p>我们就是想让系统分发消息的时候智能一点，分配消息任务给较闲置的处理者，那让接收者主动告诉系统它是否有空，问题不就好解决了吗。</p>
+<pre><code>channel.<span class="hljs-title function_ invoke__">basic_qos</span>(prefetch_count=<span class="hljs-number">1</span>)</code></pre><p>将这条语句放在<code>basic_consum</code>前面。这个函数设置了<code>prefetch_count</code>参数为1，是告诉RabbitMQ它一次只处理一条消息，并且系统在接收到响应之前不要给它分发消息。这就是前面消息确认的作用。</p>
+<p>现在RabbitMQ可以公平地分发消息队列了。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/basic-process-using-mybatis/"><small>← 更早</small>使用MyBatis的基本流程</a><a href="/usualroad/demochain/"><small>更新 →</small>用Go语言实现简单的区块链结构</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

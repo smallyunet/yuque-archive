@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>RabbitMQ的Hello World（Python） · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/rabbitmq-hello-world/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>RabbitMQ的Hello World（Python）</h1><div class="meta"><a href="/usualroad/rabbitmq-hello-world/"><time datetime="2018-09-12">2018.09.12</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><p>参考：<a href="https://www.rabbitmq.com/tutorials/tutorial-one-python.html" rel="noopener noreferrer">https://www.rabbitmq.com/tutorials/tutorial-one-python.html</a></p>
+<h2>下载安装</h2>
+<p>到RabbitMQ官网下载<a href="https://www.rabbitmq.com/download.html" rel="noopener noreferrer">安装包</a>，RabbitMQ的安装依赖<a href="http://www.erlang.org/downloads" rel="noopener noreferrer">Erlang</a>，也需要提前安装。</p>
+<p>Windows系统下安装成功后启动菜单中会出现多个RabbitMQ命令行工具，点击<code>RabbitMQ Service - (re)install</code>将服务注册到系统，然后执行<code>RabbitMQ Service - start</code>启动服务。</p>
+<p>RabbitMQ是一个消息中间件，支持多种主流语言，这里使用Python完成操作，所以也需要安装Python环境，并且Python依赖RabbitMQ提供给客户端操作的<a href="https://pika.readthedocs.io/en/0.11.0/#" rel="noopener noreferrer">Pika</a>包，可以使用pip安装：</p>
+<pre><code>pip install pika</code></pre><h2>代码实现</h2>
+<p>先实现一个简单的功能，共两个Python文件，一个用于发送消息，一个用于接收消息，类似WebSocket通信。</p>
+<p>发送消息程序：</p>
+<p>send.py</p>
+<pre><code><span class="hljs-comment"># 导入依赖</span>
+<span class="hljs-keyword">import</span> pika
+
+<span class="hljs-comment"># 使用pika提供的方法获取连接操作对象channel</span>
+connection = pika.<span class="hljs-title function_ invoke__">BlockingConnection</span>(pika.<span class="hljs-title function_ invoke__">ConnectionParameters</span>(<span class="hljs-string">'localhost'</span>))
+channel = connection.<span class="hljs-title function_ invoke__">channel</span>()
+
+<span class="hljs-comment"># 声明消息队列名称</span>
+channel.<span class="hljs-title function_ invoke__">queue_declare</span>(queue=<span class="hljs-string">'hello'</span>)
+
+<span class="hljs-comment"># 使用发送操作方法，发送队列消息，routing_key参数为队列名称，body为消息内容</span>
+channel.<span class="hljs-title function_ invoke__">basic_publish</span>(exchange=<span class="hljs-string">''</span>, routing_key=<span class="hljs-string">'hello'</span>, body=<span class="hljs-string">'Hello World!'</span>)
+
+<span class="hljs-comment"># 控制台输出</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-string">"发送字符串: 'Hello World!'"</span>)
+connection.<span class="hljs-title function_ invoke__">close</span>()</code></pre><p>然后是接收消息程序：</p>
+<pre><code><span class="hljs-keyword">import</span> pika
+
+<span class="hljs-comment"># 获取连接对象的代码与发送部分相同</span>
+connection = pika.<span class="hljs-title function_ invoke__">BlockingConnection</span>(pika.<span class="hljs-title function_ invoke__">ConnectionParameters</span>(host=<span class="hljs-string">'localhost'</span>))
+channel = connection.<span class="hljs-title function_ invoke__">channel</span>()
+
+<span class="hljs-comment"># 这里再次声明消息队列名称，为了避免等待接收空队列</span>
+channel.<span class="hljs-title function_ invoke__">queue_declare</span>(queue=<span class="hljs-string">'hello'</span>)
+
+<span class="hljs-comment"># 定义一个回调函数，当接收到消息执行此方法，body参数为消息内容</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">callback</span>(<span class="hljs-params">ch, method, properties, body</span>):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">"接收到字符串: %r"</span> % body)
+
+<span class="hljs-comment"># 使用接收操作方法，接收队列名称为hello的消息</span>
+channel.<span class="hljs-title function_ invoke__">basic_consume</span>(callback, queue=<span class="hljs-string">'hello'</span>, no_ack=<span class="hljs-literal">True</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">'等待接收消息中...'</span>)
+
+<span class="hljs-comment"># 此方法相当于死循环，一直等待接收消息</span>
+channel.<span class="hljs-title function_ invoke__">start_consuming</span>()</code></pre><h2>执行结果</h2>
+<p>先执行<code>python receive.py</code>启动监听程序。</p>
+<p>打开另一个终端窗口执行<code>python send.py</code>发送消息，连续发送两次。</p>
+<p>receive.py终端可成功接收到消息。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/data-persistence-in-spring-boot/"><small>← 更早</small>Spring Boot中的数据持久化</a><a href="/usualroad/basic-process-using-mybatis/"><small>更新 →</small>使用MyBatis的基本流程</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>用Docker运行一个Linux系统 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/run-a-linux-system-with-docker/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>用Docker运行一个Linux系统</h1><div class="meta"><a href="/usualroad/run-a-linux-system-with-docker/"><time datetime="2018-08-16">2018.08.16</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><p>Docker相关的内容很多，需要由简入繁的增量学习，事实上之前内容的学习也秉承这样的理念：从最简单的Demo开始。这次使用Docker像虚拟机一样运行一个Linux系统。</p>
+<h2>获取镜像</h2>
+<p>这条命令可查看当前本地仓库中的所有镜像：</p>
+<pre><code>docker image <span class="hljs-built_in">ls</span></code></pre><p><code>pull</code>命令用于从远程仓库拉取镜像，这里选择使用ubuntu的16.04版本，当然其它版本也可以：</p>
+<pre><code>docker pull ubuntu:<span class="hljs-number">16.04</span></code></pre><h2>启动容器</h2>
+<p>镜像运行之后就变成了容器，每次从镜像运行都会产生不同的容器。当然关闭状态的容器也可以重新启动。</p>
+<p>这条命令用来从镜像启动容器：</p>
+<pre><code>docker run <span class="hljs-literal">-dit</span> ubuntu:<span class="hljs-number">16.04</span></code></pre><p>这里的<code>-d</code>参数让容器后台运行，<code>-t</code> 参数“让Docker分配一个伪终端并绑定到容器的标准输出”，<code>-i</code>参数“让容器的标准输入保持打开”。</p>
+<p>运行成功会输出容器的ID。</p>
+<p>查看当前运行的容器使用命令：</p>
+<pre><code>docker container <span class="hljs-built_in">ls</span></code></pre><h2>进入容器</h2>
+<p>使用<code>exec</code>命令可以进入容器：</p>
+<pre><code>docker exec <span class="hljs-literal">-it</span> container_id bash</code></pre><p>这就是ubuntu的命令行界面，接下来新建一个文件<code>myfile</code>，并退出容器：</p>
+<h2>停止容器</h2>
+<p>停止容器使用命令：</p>
+<pre><code>docker container stop container_id</code></pre><p>查看容器列表，ubuntu已经停止：</p>
+<h2>重新进入容器</h2>
+<p><code>ls</code>只能列出运行态的容器，查看停止状态的容器需要加<code>-a</code>参数：</p>
+<pre><code>docker container <span class="hljs-built_in">ls</span> <span class="hljs-literal">-a</span></code></pre><p>进入容器前首先要启动容器，注意这里是启动已存在的容器，而不是从镜像新建并运行容器：</p>
+<pre><code>docker container <span class="hljs-built_in">start</span> container_id</code></pre><p>执行<code>exec</code>命令重新进入容器，查看<code>myfile</code>文件是否存在，存在则说明容器内的数据是持久化的。</p>
+<p>有了Docker，就可以不用装虚拟机了，不过Docker本身运行占用的内存也不少，虽然容器启动起来真的快。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/7-common-sorting-algorithms/"><small>← 更早</small>7种常用排序算法的Java代码实现</a><a href="/usualroad/react-state-management-library-mobx/"><small>更新 →</small>React状态管理库Mobx</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

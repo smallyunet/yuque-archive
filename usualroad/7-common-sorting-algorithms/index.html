@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>7种常用排序算法的Java代码实现 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/7-common-sorting-algorithms/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>7种常用排序算法的Java代码实现</h1><div class="meta"><a href="/usualroad/7-common-sorting-algorithms/"><time datetime="2018-08-16">2018.08.16</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>代码实现参考可视化工具：<a href="https://visualgo.net/zh/sorting?slide=1" rel="noopener noreferrer">https://visualgo.net/zh/sorting</a></p>
+<h2>环境准备</h2>
+<p>将建立一个场景类和一个工具类，场景类用于测试排序类的功能，工具类则提供排序类公用的方法。</p>
+<p>场景类的主方法中预设测试集，并调用相应的排序类：</p>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.test;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.sort.*;
+
+<span class="hljs-comment">/**
+ * 场景类，用于测试排序类
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Client</span> {
+    <span class="hljs-comment">/**
+     * 程序入口
+     * <span class="hljs-doctag">@param</span> args
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-comment">// 测试集</span>
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr1</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3</span>, <span class="hljs-number">44</span>, <span class="hljs-number">38</span>, <span class="hljs-number">5</span>, <span class="hljs-number">47</span>, <span class="hljs-number">15</span>, <span class="hljs-number">36</span>, <span class="hljs-number">26</span>, <span class="hljs-number">27</span>, <span class="hljs-number">2</span>, <span class="hljs-number">46</span>, <span class="hljs-number">4</span>, <span class="hljs-number">19</span>, <span class="hljs-number">50</span>, <span class="hljs-number">48</span>};
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr2</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3</span>, <span class="hljs-number">44</span>, <span class="hljs-number">38</span>, <span class="hljs-number">5</span>, <span class="hljs-number">47</span>, <span class="hljs-number">15</span>, <span class="hljs-number">36</span>, <span class="hljs-number">26</span>, <span class="hljs-number">27</span>, <span class="hljs-number">2</span>, <span class="hljs-number">46</span>, <span class="hljs-number">4</span>, <span class="hljs-number">19</span>, <span class="hljs-number">50</span>, <span class="hljs-number">48</span>};
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr3</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3</span>, <span class="hljs-number">44</span>, <span class="hljs-number">38</span>, <span class="hljs-number">5</span>, <span class="hljs-number">47</span>, <span class="hljs-number">15</span>, <span class="hljs-number">36</span>, <span class="hljs-number">26</span>, <span class="hljs-number">27</span>, <span class="hljs-number">2</span>, <span class="hljs-number">46</span>, <span class="hljs-number">4</span>, <span class="hljs-number">19</span>, <span class="hljs-number">50</span>, <span class="hljs-number">48</span>};
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr4</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3</span>, <span class="hljs-number">44</span>, <span class="hljs-number">38</span>, <span class="hljs-number">5</span>, <span class="hljs-number">47</span>, <span class="hljs-number">15</span>, <span class="hljs-number">36</span>, <span class="hljs-number">26</span>, <span class="hljs-number">27</span>, <span class="hljs-number">2</span>, <span class="hljs-number">46</span>, <span class="hljs-number">4</span>, <span class="hljs-number">19</span>, <span class="hljs-number">50</span>, <span class="hljs-number">48</span>};
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr5</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3</span>, <span class="hljs-number">44</span>, <span class="hljs-number">38</span>, <span class="hljs-number">5</span>, <span class="hljs-number">47</span>, <span class="hljs-number">15</span>, <span class="hljs-number">36</span>, <span class="hljs-number">26</span>, <span class="hljs-number">27</span>, <span class="hljs-number">2</span>, <span class="hljs-number">46</span>, <span class="hljs-number">4</span>, <span class="hljs-number">19</span>, <span class="hljs-number">50</span>, <span class="hljs-number">48</span>};
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr6</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3</span>, <span class="hljs-number">44</span>, <span class="hljs-number">38</span>, <span class="hljs-number">5</span>, <span class="hljs-number">47</span>, <span class="hljs-number">15</span>, <span class="hljs-number">36</span>, <span class="hljs-number">26</span>, <span class="hljs-number">27</span>, <span class="hljs-number">2</span>, <span class="hljs-number">46</span>, <span class="hljs-number">4</span>, <span class="hljs-number">19</span>, <span class="hljs-number">50</span>, <span class="hljs-number">48</span>};
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">arr7</span> <span class="hljs-operator">=</span> {<span class="hljs-number">3221</span>, <span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">9680</span>, <span class="hljs-number">577</span>, <span class="hljs-number">9420</span>, <span class="hljs-number">7</span>, <span class="hljs-number">5622</span>, <span class="hljs-number">4793</span>, <span class="hljs-number">2030</span>, <span class="hljs-number">3138</span>, <span class="hljs-number">82</span>, <span class="hljs-number">2599</span>, <span class="hljs-number">743</span>, <span class="hljs-number">4127</span>};
+
+        arr1 = BubbleSort.bubblesort(arr1);
+        Client.consoleLog(arr1, <span class="hljs-string">"冒泡排序"</span>);
+
+        arr2 = SelectionSort.selectionSort(arr2);
+        Client.consoleLog(arr2, <span class="hljs-string">"选择排序"</span>);
+
+        arr3 = InsertionSort.insertSort(arr3);
+        Client.consoleLog(arr3, <span class="hljs-string">"插入排序"</span>);
+
+        arr4 = <span class="hljs-keyword">new</span> <span class="hljs-title class_">MergeSort</span>().mergeSort(arr4);
+        Client.consoleLog(arr4, <span class="hljs-string">"归并排序"</span>);
+
+        arr5 = <span class="hljs-keyword">new</span> <span class="hljs-title class_">QuickSort</span>().quickSort(arr5);
+        Client.consoleLog(arr5, <span class="hljs-string">"快速排序"</span>);
+
+        arr6 = <span class="hljs-keyword">new</span> <span class="hljs-title class_">CountingSort</span>().countingSort(arr6);
+        Client.consoleLog(arr6, <span class="hljs-string">"计数排序"</span>);
+
+        arr7 = <span class="hljs-keyword">new</span> <span class="hljs-title class_">RadixSort</span>().radixSort(arr7);
+        Client.consoleLog(arr7, <span class="hljs-string">"基数排序"</span>);
+    }
+
+    <span class="hljs-comment">/**
+     * 打印数组的值
+     * <span class="hljs-doctag">@param</span> arr
+     * <span class="hljs-doctag">@param</span> log
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">consoleLog</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr, String log)</span> {
+        System.out.print(log + <span class="hljs-string">": "</span>);
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> r : arr) {
+            System.out.print(r + <span class="hljs-string">" "</span>);
+        }
+        System.out.println();
+    }
+}</code></pre><p>工具类只提供了一个静态方法，用于交换数组两元素的值，因为这一方法在排序类中反复用到：</p>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.tool;
+
+<span class="hljs-comment">/**
+ * 排序工具类
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">SortTools</span> {
+    <span class="hljs-comment">/**
+     * 交换数组中某两元素的值
+     * <span class="hljs-doctag">@param</span> arr 交换元素位置的数组
+     * <span class="hljs-doctag">@param</span> x 第一个元素
+     * <span class="hljs-doctag">@param</span> y 第二个元素
+     * <span class="hljs-doctag">@return</span> 交换元素后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">swap</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr, <span class="hljs-type">int</span> x, <span class="hljs-type">int</span> y)</span> {
+        arr[x] = arr[x] + arr[y];
+        arr[y] = arr[x] - arr[y];
+        arr[x] = arr[x] - arr[y];
+        <span class="hljs-keyword">return</span> arr;
+    }
+}</code></pre><h2>冒泡排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.tool.SortTools;
+
+<span class="hljs-comment">/**
+ * 冒泡排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">BubbleSort</span> {
+    <span class="hljs-comment">/**
+     * 冒泡排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">bubblesort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span> {
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; arr.length - <span class="hljs-number">1</span>; i++) {  <span class="hljs-comment">// 外循环 元素个数 - 1 次</span>
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; j &lt; arr.length - i - <span class="hljs-number">1</span>; j++) {  <span class="hljs-comment">// 内循环 未排序元素个数 -1 次</span>
+                <span class="hljs-keyword">if</span> (arr[j] &gt; arr[j + <span class="hljs-number">1</span>]) {  <span class="hljs-comment">// 如果前面元素大于后面元素</span>
+                    SortTools.swap(arr, j, j + <span class="hljs-number">1</span>);   <span class="hljs-comment">// 交换两元素位置</span>
+                }
+            }
+        }
+        <span class="hljs-keyword">return</span> arr;
+    }
+}</code></pre><h2>选择排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.tool.SortTools;
+
+<span class="hljs-comment">/**
+ * 选择排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">SelectionSort</span> {
+    <span class="hljs-comment">/**
+     * 选择排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">selectionSort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span> {
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; arr.length - <span class="hljs-number">1</span>; i++) {
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> i + <span class="hljs-number">1</span>; j &lt; arr.length; j++) {  <span class="hljs-comment">// 内循环从外循环下一个元素开始</span>
+                <span class="hljs-keyword">if</span> (arr[i] &gt; arr[j]) {  <span class="hljs-comment">// 为排序元素与其后所有元素进行比较</span>
+                    SortTools.swap(arr, i, j);
+                }
+            }
+        }
+        <span class="hljs-keyword">return</span> arr;
+    }
+}</code></pre><h2>插入排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.tool.SortTools;
+
+<span class="hljs-comment">/**
+ * 插入排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">InsertionSort</span> {
+    <span class="hljs-comment">/**
+     * 插入排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">insertSort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span>{
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; arr.length - <span class="hljs-number">2</span>; i++) {  <span class="hljs-comment">// 遍历未排序元素</span>
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> i + <span class="hljs-number">1</span>; j &gt;= <span class="hljs-number">0</span>; j--) {  <span class="hljs-comment">// 未排序元素的下一位与已排序元素比较</span>
+                <span class="hljs-keyword">if</span> (arr[j + <span class="hljs-number">1</span>] &lt; arr[j]) {  <span class="hljs-comment">// 如果未排序的小，前移一位</span>
+                    SortTools.swap(arr, j, j + <span class="hljs-number">1</span>);
+                } <span class="hljs-keyword">else</span> {    <span class="hljs-comment">// 否则排序下一位</span>
+                    <span class="hljs-keyword">break</span>;
+                }
+            }
+        }
+        <span class="hljs-keyword">return</span> arr;
+    }
+}</code></pre><h2>归并排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.tool.SortTools;
+
+<span class="hljs-comment">/**
+ * 归并排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MergeSort</span> {
+    <span class="hljs-comment">/**
+     * 归并排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">mergeSort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span> {
+        <span class="hljs-built_in">this</span>.sort(arr, <span class="hljs-number">0</span>, arr.length - <span class="hljs-number">1</span>);  <span class="hljs-comment">// 调用排序方法</span>
+        <span class="hljs-keyword">return</span> arr;
+    }
+
+    <span class="hljs-comment">/**
+     * 排序方法，递归调用归并
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@param</span> left 数组左索引
+     * <span class="hljs-doctag">@param</span> right 数组右索引
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">sort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr, <span class="hljs-type">int</span> left, <span class="hljs-type">int</span> right)</span> {
+        <span class="hljs-keyword">if</span> (left &gt;= right) {    <span class="hljs-comment">// 递归退出条件</span>
+            <span class="hljs-keyword">return</span> arr;
+        }
+        <span class="hljs-type">int</span> <span class="hljs-variable">center</span> <span class="hljs-operator">=</span> (left + right) / <span class="hljs-number">2</span>;    <span class="hljs-comment">// 取中间索引值</span>
+        sort(arr, left, center);    <span class="hljs-comment">// 递归左半边</span>
+        sort(arr, center + <span class="hljs-number">1</span>, right);   <span class="hljs-comment">// 递归右半边</span>
+        <span class="hljs-built_in">this</span>.merge(arr, left, right);   <span class="hljs-comment">// 调用归并方法</span>
+        <span class="hljs-keyword">return</span> arr;
+    }
+
+    <span class="hljs-comment">/**
+     * 归并方法，将小的数组单元排序，这里相当于选择排序
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@param</span> left 数组左索引
+     * <span class="hljs-doctag">@param</span> right 数组右索引
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">merge</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr, <span class="hljs-type">int</span> left, <span class="hljs-type">int</span> right)</span> {
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> left; i &lt;= right; i++) {   <span class="hljs-comment">// 选择排序的操作</span>
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> i; j &lt;= right; j++) {
+                <span class="hljs-keyword">if</span> (arr[i] &gt; arr[j]) {
+                    SortTools.swap(arr, i, j);
+                }
+            }
+        }
+    }
+}</code></pre><h2>快速排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.tool.SortTools;
+
+<span class="hljs-comment">/**
+ * 快速排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">QuickSort</span> {
+
+    <span class="hljs-comment">/**
+     * 快速排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排好序的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">quickSort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span> {
+        <span class="hljs-built_in">this</span>.sort(arr, <span class="hljs-number">0</span>, arr.length - <span class="hljs-number">1</span>);  <span class="hljs-comment">// 调用排序方法</span>
+        <span class="hljs-keyword">return</span> arr;
+    }
+
+    <span class="hljs-comment">/**
+     * 排序方法，递归
+     * <span class="hljs-doctag">@param</span> arr
+     * <span class="hljs-doctag">@param</span> left
+     * <span class="hljs-doctag">@param</span> right
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr, <span class="hljs-type">int</span> left, <span class="hljs-type">int</span> right)</span> {
+        <span class="hljs-keyword">if</span> (left &gt;= right) {    <span class="hljs-comment">// 递归结束条件，两指针相遇</span>
+            <span class="hljs-keyword">return</span>;
+        }
+        <span class="hljs-type">int</span> <span class="hljs-variable">_left</span> <span class="hljs-operator">=</span> left++; <span class="hljs-comment">// 左边界第一位为参照位，下一位开始循环</span>
+        <span class="hljs-type">int</span> <span class="hljs-variable">_right</span> <span class="hljs-operator">=</span> right;
+        <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {  <span class="hljs-comment">// 左右指针向中遍历</span>
+            <span class="hljs-keyword">while</span> (arr[right] &gt; arr[_left] &amp;&amp; right &gt; left) {   <span class="hljs-comment">// 右指针找比参照值小的元素</span>
+                right--;
+            }
+            <span class="hljs-keyword">while</span> (arr[left] &lt; arr[_left] &amp;&amp; left &lt; right) {    <span class="hljs-comment">// 左指针找比参照值大的元素</span>
+                left++;
+            }
+            <span class="hljs-keyword">if</span> (left &gt;= right) {    <span class="hljs-comment">// 指针相遇结束循环</span>
+                <span class="hljs-keyword">break</span>;
+            }
+            SortTools.swap(arr, left, right);   <span class="hljs-comment">// 指针未相遇，交换值，继续循环</span>
+        }
+        <span class="hljs-keyword">if</span>(arr[_left] &gt; arr[left]) {    <span class="hljs-comment">// 如果正好是基准数则不交换</span>
+            SortTools.swap(arr, _left, left);   <span class="hljs-comment">// 基准数交换</span>
+        }
+        sort(arr, _left, left - <span class="hljs-number">1</span>); <span class="hljs-comment">// 左半边递归</span>
+        sort(arr, right, _right);   <span class="hljs-comment">// 右半边递归</span>
+    }
+}</code></pre><h2>计数排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-comment">/**
+ * 计数排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">CountingSort</span> {
+    <span class="hljs-comment">/**
+     * 计数排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">countingSort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span> {
+        <span class="hljs-type">int</span> <span class="hljs-variable">max</span> <span class="hljs-operator">=</span> <span class="hljs-number">100</span>;  <span class="hljs-comment">// 最大值，常量</span>
+        <span class="hljs-type">int</span>[] <span class="hljs-variable">count</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">int</span>[max]; <span class="hljs-comment">// 用于计数的数组</span>
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> r : arr) { <span class="hljs-comment">// 计数</span>
+            count[r]++;
+        }
+        <span class="hljs-comment">// 根据计数排序</span>
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>, k = <span class="hljs-number">0</span>; i &lt; max; i++) {  <span class="hljs-comment">// 遍历计数数组</span>
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; j &lt; count[i]; j++, k++) {   <span class="hljs-comment">// 根据计数值，执行相应次数</span>
+                arr[k] = i; <span class="hljs-comment">// 存入数组</span>
+            }
+        }
+        <span class="hljs-keyword">return</span> arr;
+    }
+}</code></pre><h2>基数排序</h2>
+<pre><code><span class="hljs-keyword">package</span> net.smallyu.java.sort;
+
+<span class="hljs-keyword">import</span> net.smallyu.java.tool.SortTools;
+
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-comment">/**
+ * 基数排序
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RadixSort</span> {
+
+    <span class="hljs-comment">/**
+     * 基数排序，从小到大
+     * <span class="hljs-doctag">@param</span> arr 要排序的数组
+     * <span class="hljs-doctag">@return</span> 排序后的数组
+     */</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">int</span>[] <span class="hljs-title function_">radixSort</span><span class="hljs-params">(<span class="hljs-type">int</span>[] arr)</span> {
+        <span class="hljs-comment">// 遍历每个基数</span>
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">4</span>; i++) {   <span class="hljs-comment">// 假设最大四位数</span>
+            <span class="hljs-comment">// 初始化模板数组</span>
+            <span class="hljs-type">List</span>&lt;ArrayList&lt;Integer&gt;&gt; <span class="hljs-variable">temp</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">x</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; x &lt; <span class="hljs-number">10</span>; x++) {
+                temp.add(<span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;());
+            }
+            <span class="hljs-comment">// 根据基数分类</span>
+            <span class="hljs-keyword">for</span>(<span class="hljs-type">int</span> r : arr) {
+                temp.get(r / (<span class="hljs-type">int</span>)Math.pow(<span class="hljs-number">10</span>, i) % <span class="hljs-number">10</span>).add(r);
+            }
+            <span class="hljs-comment">// 根据分类，数组排序</span>
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">j</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>, k = <span class="hljs-number">0</span>; j &lt; <span class="hljs-number">10</span>; j++) {
+                <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">l</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; l &lt; temp.get(j).size(); l++, k++) {
+                    arr[k] = temp.get(j).get(l);
+                }
+            }
+        }
+        <span class="hljs-keyword">return</span> arr;
+    }
+}</code></pre><p>冒泡、选择、插入排序实现起来相对简单；归并和快速排序都涉及到递归，需要控制好边界条件；计数排序容易理解，但算法本身缺陷很大；基数排序理解起来也比较容易，但代码实现还是要花点时间。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/react-state-management-library-redux/"><small>← 更早</small>React状态管理库Redux</a><a href="/usualroad/run-a-linux-system-with-docker/"><small>更新 →</small>用Docker运行一个Linux系统</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

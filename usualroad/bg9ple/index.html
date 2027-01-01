@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>开始使用多线程 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/bg9ple/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>开始使用多线程</h1><div class="meta"><a href="/usualroad/bg9ple/"><time datetime="2018-10-18">2018.10.18</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><h2>查看线程</h2>
+<p>新建Java项目，新建Test类，查看main方法启动的线程名称：</p>
+<p>src/test/Test.java</p>
+<pre><code><span class="hljs-keyword">package</span> test;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 9:27
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Test</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        System.out.println(Thread.currentThread().getName());
+    }
+}</code></pre><p>控制台会打印出"main"，这就是此线程的名称。</p>
+<h2>使用多线程</h2>
+<p>要自己创建进程，有两种老生常谈的方法。</p>
+<h3>继承Thread类</h3>
+<p>新建MyThread类，继承Thread类，重写run方法：</p>
+<p>src/test/MyThread.java</p>
+<pre><code><span class="hljs-keyword">package</span> test;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 9:31
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MyThread</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">Thread</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">run</span><span class="hljs-params">()</span> {
+        <span class="hljs-built_in">super</span>.run();
+        System.out.println(<span class="hljs-string">"MyThread"</span>);
+    }
+}</code></pre><p>run方法会创建一个用户线程。再创建一个Run类，运行这个创建用户线程的方法：</p>
+<p>src/test/Run.java</p>
+<pre><code><span class="hljs-keyword">package</span> test;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 9:33
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Run</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">MyThread</span> <span class="hljs-variable">myThread</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyThread</span>();
+        myThread.start();
+        System.out.println(<span class="hljs-string">"运行结束！"</span>);
+    }
+}</code></pre><p>程序的运行结果，控制台往往会先打印"运行结束！"，再打印出"MyThread"，因为线程的执行顺序是随机的。</p>
+<h3>实现Runnable接口</h3>
+<p>Thread实现了Runnable接口，因此我们使用两种方法的不同之处在于，类只能单继承，而接口可以多实现。这是Java的特性之一。</p>
+<p>创建MyRunnable类，测试线程的创建：</p>
+<p>src/test/MyRunnable.java</p>
+<pre><code><span class="hljs-keyword">package</span> test;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 9:40
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MyRunnable</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">Runnable</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">run</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"运行中！"</span>);
+    }
+}</code></pre><p>没有什么特别之处，与继承方式类似。</p>
+<p>然后在Run类中加入或修改一些代码，启动线程：</p>
+<pre><code><span class="hljs-type">Runnable</span> <span class="hljs-variable">runnable</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyRunnable</span>();
+        <span class="hljs-type">Thread</span> <span class="hljs-variable">thread</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(runnable);
+        thread.start();
+        System.out.println(<span class="hljs-string">"运行结束！"</span>);</code></pre><p>注意runnable对象作为参数传递给Thread对象，才可以运行。</p>
+<h2>数据安全</h2>
+<h3>多线程不共享数据</h3>
+<p>循环结构即为同步操作，不受多线程影响。在test1包下新建MyThread类，做第二轮试验：</p>
+<p>src/test1/MyThread.java</p>
+<pre><code><span class="hljs-keyword">package</span> test1;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 9:48
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">MyThread</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">Thread</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> <span class="hljs-variable">count</span> <span class="hljs-operator">=</span> <span class="hljs-number">5</span>;
+    <span class="hljs-type">public</span> <span class="hljs-title function_">MyThread</span><span class="hljs-params">(String name)</span> {
+        <span class="hljs-built_in">super</span>();
+        <span class="hljs-built_in">this</span>.setName(name);     <span class="hljs-comment">// 设置线程名称</span>
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">run</span><span class="hljs-params">()</span> {
+        <span class="hljs-built_in">super</span>.run();
+        <span class="hljs-keyword">while</span> (count &gt; <span class="hljs-number">0</span>) {
+            count--;
+            System.out.println(<span class="hljs-string">"由 "</span> + <span class="hljs-built_in">this</span>.currentThread() + <span class="hljs-string">" 计算, count= "</span> + count);
+        }
+    }
+}</code></pre><p>线程运行起来之后会循环5次，进行count的递减输出。</p>
+<p>在测试类Run中启动3个线程：</p>
+<p>src/test1/Run.java</p>
+<pre><code><span class="hljs-keyword">package</span> test1;
+
+<span class="hljs-comment">/**
+ * <span class="hljs-doctag">@author</span> smallyu
+ * <span class="hljs-doctag">@date</span> 2018/10/18 0018 9:51
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Run</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">MyThread</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyThread</span>(<span class="hljs-string">"A"</span>);
+        <span class="hljs-type">MyThread</span> <span class="hljs-variable">b</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyThread</span>(<span class="hljs-string">"B"</span>);
+        <span class="hljs-type">MyThread</span> <span class="hljs-variable">c</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyThread</span>(<span class="hljs-string">"C"</span>);
+        a.start();
+        b.start();
+        c.start();
+    }
+}</code></pre><p>控制台的输出结果应为15条记录，并且各线程是乱序的。</p>
+<h3>共享数据的情况</h3>
+<p>在MyThread中做少量修改，将while循环删掉，此时的run方法：</p>
+<p>src/test1/MyThread.java</p>
+<pre><code><span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">run</span><span class="hljs-params">()</span> {
+        <span class="hljs-built_in">super</span>.run();
+        count--;
+        System.out.println(<span class="hljs-string">"由 "</span> + <span class="hljs-built_in">this</span>.currentThread() + <span class="hljs-string">" 计算, count= "</span> + count);
+    }</code></pre><p>要实现多线程共享数据，Run类也要做出一些修改：</p>
+<p>src/test1/Run.java</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        <span class="hljs-type">MyThread</span> <span class="hljs-variable">myThread</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">MyThread</span>(<span class="hljs-string">"X"</span>);
+        <span class="hljs-type">Thread</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(myThread,<span class="hljs-string">"A"</span>);
+        <span class="hljs-type">Thread</span> <span class="hljs-variable">b</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(myThread,<span class="hljs-string">"B"</span>);
+        <span class="hljs-type">Thread</span> <span class="hljs-variable">c</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(myThread,<span class="hljs-string">"C"</span>);
+        <span class="hljs-type">Thread</span> <span class="hljs-variable">d</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(myThread,<span class="hljs-string">"D"</span>);
+        <span class="hljs-type">Thread</span> <span class="hljs-variable">e</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Thread</span>(myThread,<span class="hljs-string">"E"</span>);
+        a.start();
+        b.start();
+        c.start();
+        d.start();
+        e.start();
+    }</code></pre><p>这里将MyThread实例作为参数传入Thread的构造方法。运行程序，发现是乱序的，并且有可能出现多个线程计算值相同的情况。（如果没有，多运行几次）</p>
+<h3>synchronized</h3>
+<p>要解决多线程共享数据不安全的问题，可以使用同步关键字。只需在run方法前声明：</p>
+<p>src/test1/MyThread.java</p>
+<pre><code><span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">synchronized</span> <span class="hljs-keyword">public</span> <span class="hljs-type">void</span> <span class="hljs-title function_">run</span><span class="hljs-params">()</span> {
+        <span class="hljs-built_in">super</span>.run();
+        count--;
+        System.out.println(<span class="hljs-string">"由 "</span> + <span class="hljs-built_in">this</span>.currentThread() + <span class="hljs-string">" 计算, count= "</span> + count);
+    }</code></pre><p>再次运行Run类，程序正常运行，结果符合预期。</p>
+<p>参考：</p>
+<ul>
+<li>《Java多线程编程核心技术》</li>
+</ul>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/fv0x0f/"><small>← 更早</small>Spring之Bean装配</a><a href="/usualroad/hcm67w/"><small>更新 →</small>Spring之AOP</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

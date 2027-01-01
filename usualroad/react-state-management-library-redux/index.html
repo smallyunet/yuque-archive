@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>React状态管理库Redux · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/react-state-management-library-redux/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>React状态管理库Redux</h1><div class="meta"><a href="/usualroad/react-state-management-library-redux/"><time datetime="2018-08-14">2018.08.14</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><h2>使用Redux</h2>
+<p>Redux提供了模块化管理state的方法。Redux的教程经常让人感觉难以理解，但下面是一个最简的例子，仅关注它们之间的调用关系。</p>
+<p>Redux有三个重要的概念，<code>Action</code>、<code>Reducer</code>和<code>Store</code>。<code>Store</code>是核心对象，在应用中是唯一的，提供了获取state、更新state等方法。当更新state，Redux需要调用具体的方法进行数据操作，这是<code>Reducer</code>的职责。<code>Action</code>用于告知Redux状态该如何变更。</p>
+<p><code>React Components</code>指用户界面，当接收到事件触发数据更新，会先调用<code>Action</code>，<code>Action</code>通知<code>Store</code>要改变数据啦，然后<code>Store</code>让<code>Reducers</code>来进行具体的操作，最后将更新后的数据返回视图。</p>
+<p>这是一个简单的Action文件：</p>
+<p>action.js</p>
+<pre><code><span class="hljs-comment">// 定义一个常量，导出是因为在reducer文件中要调用</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> <span class="hljs-variable constant_">ADD</span> = <span class="hljs-string">'ADD'</span>
+
+<span class="hljs-comment">/**
+ * action creater	导出是因为在index文件中要调用
+ *
+ * <span class="hljs-doctag">@return</span> {<span class="hljs-type">Object</span>} 返回一个action
+ */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">add</span>(<span class="hljs-params">num</span>) {
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">type</span>: <span class="hljs-variable constant_">ADD</span>, num }
+}</code></pre><p>Action确实就是普通的对象。下面是一个简单的Reducer：</p>
+<p>reducer.js</p>
+<pre><code><span class="hljs-keyword">import</span> { <span class="hljs-variable constant_">ADD</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">'./action'</span>	<span class="hljs-comment">// 导入ADD常量</span>
+
+<span class="hljs-keyword">const</span> initState = {	<span class="hljs-comment">// 定义初始化状态</span>
+  <span class="hljs-attr">num</span>: <span class="hljs-number">0</span>
+}
+
+<span class="hljs-comment">/**
+ * reducer	导出是因为要在index文件中使用
+ *
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">Object</span>} state 状态，默认为初始状态
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">Object</span>} action 描述数据变更行为
+ */</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addReducer</span> (<span class="hljs-params">state = initState, action</span>) {
+  <span class="hljs-keyword">switch</span> (action.<span class="hljs-property">type</span>) {	<span class="hljs-comment">// 匹配action的type</span>
+    <span class="hljs-keyword">case</span> <span class="hljs-attr">ADD</span>:	<span class="hljs-comment">// 如果是ADD(常量)</span>
+      <span class="hljs-keyword">return</span> { <span class="hljs-attr">num</span>: state.<span class="hljs-property">num</span> + action.<span class="hljs-property">num</span> }	<span class="hljs-comment">// 返回更新后的状态</span>
+    <span class="hljs-attr">default</span>:
+      <span class="hljs-keyword">return</span> state	<span class="hljs-comment">// 原样返回</span>
+  }
+}</code></pre><p>state中有一个num属性，action中有一个num属性，如果type是ADD，则相加，并作为state的num返回。</p>
+<p>在场景中使用Action和Reducer：</p>
+<p>index.js</p>
+<pre><code><span class="hljs-comment">// 导入模块</span>
+<span class="hljs-keyword">import</span> { createStore } <span class="hljs-keyword">from</span> <span class="hljs-string">'redux'</span>
+<span class="hljs-keyword">import</span> { addReducer } <span class="hljs-keyword">from</span> <span class="hljs-string">'./reducer'</span>
+<span class="hljs-keyword">import</span> { add } <span class="hljs-keyword">from</span> <span class="hljs-string">'./action'</span>
+
+<span class="hljs-comment">// 使用reducer创建一个store</span>
+<span class="hljs-keyword">let</span> store = <span class="hljs-title function_">createStore</span>(addReducer)
+
+<span class="hljs-comment">// 打印store的初始状态</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(store.<span class="hljs-title function_">getState</span>())
+
+<span class="hljs-comment">// subscrib用于注册监听，其返回值是一个函数，用于注销监听</span>
+<span class="hljs-keyword">const</span> unsubscribe = store.<span class="hljs-title function_">subscribe</span>(<span class="hljs-function">() =&gt;</span>
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(store.<span class="hljs-title function_">getState</span>())	<span class="hljs-comment">// 每次数据变更都打印出来</span>
+)
+
+store.<span class="hljs-title function_">dispatch</span>(<span class="hljs-title function_">add</span>(<span class="hljs-number">1</span>))
+store.<span class="hljs-title function_">dispatch</span>(<span class="hljs-title function_">add</span>(<span class="hljs-number">2</span>))
+store.<span class="hljs-title function_">dispatch</span>(<span class="hljs-title function_">add</span>(<span class="hljs-number">3</span>))
+
+<span class="hljs-title function_">unsubscribe</span>()	<span class="hljs-comment">// 注销监听</span></code></pre><p>一个简单的Redux实例只需为数不多的代码，虽然Redux是为处理复杂数据而生。</p>
+<h2>使用React-Redux</h2>
+<p>React-Redux是一个React库，Redux本身和React没有直接联系。</p>
+<p>执行命令安装<code>React-Redux</code>：</p>
+<pre><code>npm install <span class="hljs-literal">--save</span> react<span class="hljs-literal">-redux</span></code></pre><p><code>React-Redux</code>在理念上将所有组件分为两大类：UI组件和容器组件。UI组件就是React组件，容器组件则使用React-Redux提供的<code>connect()</code>方法生成。<code>connect</code>类似于高阶组件。</p>
+<p>现在在上面实例代码的基础上使用React-Redux。首先导入需要的模块：</p>
+<pre><code><span class="hljs-keyword">import</span> { connect, <span class="hljs-title class_">Provider</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">'react-redux'</span></code></pre><p><code>React-Redux</code>只有两个API，<code>connect</code>和<code>Provider</code>。connect传入两个参数，每个参数都是对象类型。第一个参数用于将state转变为组件的props，可在组件中使用<code>props.属性名</code>调用；第二个参数用于将action绑定到props上，当组件监听到事件，会调用相应的action。</p>
+<p>下面是实现代码：</p>
+<pre><code><span class="hljs-comment">// 定义App组件，打印出props.num的值，点击事件调用addOne</span>
+<span class="hljs-keyword">let</span> <span class="hljs-title function_">App</span> = props =&gt; (
+  <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span> <span class="hljs-attr">onClick</span>=<span class="hljs-string">{props.addOne}</span>&gt;</span>value: {props.num}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>
+)
+
+<span class="hljs-comment">/**
+ * connect的第一个参数，这里直接将state的属性作为props的属性
+ *
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">Object</span>} state state对象
+ * <span class="hljs-doctag">@return</span> {<span class="hljs-type">Object</span>} 将会作为props对象
+ */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">addNumProps</span> = state =&gt; {
+  <span class="hljs-keyword">return</span> state
+}
+
+<span class="hljs-comment">/**
+ * connect的第二个参数
+ *
+ * 返回了对象，键名将作为props的属性名，键值dispatch了一个action
+ */</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">addNumAction</span> = dispatch =&gt; {
+  <span class="hljs-keyword">return</span> {
+    <span class="hljs-attr">addOne</span>: <span class="hljs-function">() =&gt;</span> {
+      <span class="hljs-title function_">dispatch</span>(<span class="hljs-title function_">add</span>(<span class="hljs-number">1</span>))
+    }
+  }
+}
+
+<span class="hljs-comment">// 调用connect方法处理App</span>
+<span class="hljs-title class_">App</span> = <span class="hljs-title function_">connect</span>(addNumProps, addNumAction)(<span class="hljs-title class_">App</span>)
+
+<span class="hljs-comment">// 渲染，注意Provider要作为父组件，而不是App之内</span>
+<span class="hljs-title class_">ReactDOM</span>.<span class="hljs-title function_">render</span>(
+  <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">Provider</span> <span class="hljs-attr">store</span>=<span class="hljs-string">{store}</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">App</span> /&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">Provider</span>&gt;</span></span>,
+<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'root'</span>));</code></pre><p>这段代码和上面Redux的监听测试部分是相互独立的，就是开始监听到结束监听那一段。</p>
+<p>React-Redux让Redux在React中的使用更加方便。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/kmp-algorithm-for-string-matching-in-java/"><small>← 更早</small>用Java实现字符串匹配的KMP算法</a><a href="/usualroad/7-common-sorting-algorithms/"><small>更新 →</small>7种常用排序算法的Java代码实现</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

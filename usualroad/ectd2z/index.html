@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>AKKA之Hello World（Scala） · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/ectd2z/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>AKKA之Hello World（Scala）</h1><div class="meta"><a href="/usualroad/ectd2z/"><time datetime="2019-03-04">2019.03.04</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><h3>项目构建</h3>
+<p>使用IDEA新建项目。</p>
+<p>构建完成后可看到项目已存在示例文件。</p>
+<h3>编写代码</h3>
+<p>程序分三部分，Greeter用来接收消息，并将消息发送到Printer；Printer用来打印消息；主类运行程序。</p>
+<p>新建文件：</p>
+<p>net.smallyu.scala.AkkaQuickStart.scala</p>
+<p>新建Greeter，因为scala伴生对象和伴生类这种特性，以及惯用写法，所以这样写：</p>
+<pre><code><span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Greeter</span> </span>{
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">props</span></span>(message: <span class="hljs-type">String</span>, printerActor: <span class="hljs-type">ActorRef</span>): <span class="hljs-type">Props</span> = <span class="hljs-type">Props</span>(<span class="hljs-keyword">new</span> <span class="hljs-type">Greeter</span>(message, printerActor))
+  <span class="hljs-keyword">final</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">WhoToGreet</span>(<span class="hljs-params">who: <span class="hljs-type">String</span></span>)</span>
+}
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Greeter</span>(<span class="hljs-params">message: <span class="hljs-type">String</span>, printerActor: <span class="hljs-type">ActorRef</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Actor</span> </span>{
+  <span class="hljs-keyword">var</span> greeting = <span class="hljs-string">""</span>
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">receive</span> </span>= {
+    <span class="hljs-keyword">case</span> <span class="hljs-type">WhoToGreet</span>(who) =&gt;
+      greeting = message + <span class="hljs-string">", "</span> + who
+      printerActor ! <span class="hljs-type">Greeting</span>(greeting)
+  }
+}</code></pre><p>Greeter继承自Actor，Actor提供了receive方法，用于接收、处理消息。这里在合并为greeting字符串后，将消息传递给printerActor。</p>
+<p>新建Printer：</p>
+<pre><code><span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Printer</span> </span>{
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">props</span></span>: <span class="hljs-type">Props</span> = <span class="hljs-type">Props</span>[<span class="hljs-type">Printer</span>]
+  <span class="hljs-keyword">final</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Greeting</span>(<span class="hljs-params">greeting: <span class="hljs-type">String</span></span>)</span>
+}
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Printer</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Actor</span> <span class="hljs-keyword">with</span> <span class="hljs-title">ActorLogging</span> </span>{
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">receive</span> </span>= {
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Greeting</span>(greeting) =&gt;
+      log.info(<span class="hljs-string">"Greeting received (from "</span> + sender() + <span class="hljs-string">"): "</span> + greeting)
+  }
+}</code></pre><p>新建主类：</p>
+<pre><code><span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">AkkaQuickStart</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">App</span> </span>{
+  <span class="hljs-keyword">val</span> system: <span class="hljs-type">ActorSystem</span> = <span class="hljs-type">ActorSystem</span>()
+  <span class="hljs-keyword">val</span> printer: <span class="hljs-type">ActorRef</span> = system.actorOf(<span class="hljs-type">Printer</span>.props)
+  <span class="hljs-keyword">val</span> howdyGreeter: <span class="hljs-type">ActorRef</span> = system.actorOf(<span class="hljs-type">Greeter</span>.props(<span class="hljs-string">"Hello"</span>, printer))
+  howdyGreeter ! <span class="hljs-type">WhoToGreet</span>(<span class="hljs-string">"Akka"</span>)
+}</code></pre><p>运行结果：</p>
+<pre><code>[INFO] [03/04/2019 15:02:33.320] [default-akka.actor.default-dispatcher-4] [akka://default/user/$a] Greeting received (from Actor[akka://default/user/$b#1375462479]): Hello, Akka</code></pre></div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/hcm67w/"><small>← 更早</small>Spring之AOP</a><a href="/usualroad/ibfi6h/"><small>更新 →</small>Kafka流处理平台（简介）</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

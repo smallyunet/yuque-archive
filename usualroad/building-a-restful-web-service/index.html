@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>使用Spring Boot构建RESTful网络服务 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/building-a-restful-web-service/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>使用Spring Boot构建RESTful网络服务</h1><div class="meta"><a href="/usualroad/building-a-restful-web-service/"><time datetime="2018-08-10">2018.08.10</time></a><a href="/?book=usualroad">寻常的路</a></div><div class="full"><p>原文地址：<a href="https://spring.io/guides/gs/rest-service/" rel="noopener noreferrer">https://spring.io/guides/gs/rest-service/</a></p>
+<h2>要做什么</h2>
+<p>将构建一个可以接收GET请求的Web服务：</p>
+<pre><code>http://localhost:8080/greeting</code></pre><p>Web服务会响应返回JSON：</p>
+<pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"content"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"Hello, World!"</span><span class="hljs-punctuation">}</span></code></pre><p>允许在请求路径中使用参数：</p>
+<pre><code>http://localhost:8080/greeting?name=User</code></pre><p>相应的，Web服务的响应也会改变：</p>
+<pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"content"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"Hello, User!"</span><span class="hljs-punctuation">}</span></code></pre><h2>开发环境</h2>
+<p>使用IntelliJ IDEA作为开发工具，新建Gradle项目，并构建出这样的目录结构：</p>
+<pre><code>└── src
+    └── main
+        └── java
+            └── hello</code></pre><p>编辑<code>build.gradle</code>文件，将下面代码直接复制粘贴，覆盖掉原有内容：</p>
+<pre><code>buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath(<span class="hljs-string">"org.springframework.boot:spring-boot-gradle-plugin:2.0.3.RELEASE"</span>)
+    }
+}
+
+apply plugin: <span class="hljs-string">'java'</span>
+apply plugin: <span class="hljs-string">'eclipse'</span>
+apply plugin: <span class="hljs-string">'idea'</span>
+apply plugin: <span class="hljs-string">'org.springframework.boot'</span>
+apply plugin: <span class="hljs-string">'io.spring.dependency-management'</span>
+
+bootJar {
+    baseName = <span class="hljs-string">'gs-rest-service'</span>
+    version =  <span class="hljs-string">'0.1.0'</span>
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceCompatibility = <span class="hljs-number">1.8</span>
+targetCompatibility = <span class="hljs-number">1.8</span>
+
+dependencies {
+    compile(<span class="hljs-string">"org.springframework.boot:spring-boot-starter-web"</span>)
+    testCompile(<span class="hljs-string">'org.springframework.boot:spring-boot-starter-test'</span>)
+}</code></pre><p>这里使用了Sprint Boot的gradle插件，它提供了很多有用的功能。</p>
+<h2>编写代码</h2>
+<p>我们需要接收来自<code>/greeting</code>的GET请求，并且接收<code>name</code>参数，返回不同的响应内容。</p>
+<p>先来写Greeting实体类，它包含两个属性<code>id</code>和<code>name</code>：</p>
+<p>src/main/java/hello/Greeting.java</p>
+<pre><code><span class="hljs-keyword">package</span> hello;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Greeting</span> {
+
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">long</span> id;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> String conteng;
+
+    <span class="hljs-type">public</span> <span class="hljs-title function_">Greeting</span><span class="hljs-params">(<span class="hljs-type">long</span> id, String conteng)</span> {
+        <span class="hljs-built_in">this</span>.id = id;
+        <span class="hljs-built_in">this</span>.conteng = conteng;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">long</span> <span class="hljs-title function_">getId</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> id;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">String</span> <span class="hljs-title function_">getConteng</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> conteng;
+    }
+}</code></pre><p>接着是控制器，用于接收请求和参数，并响应：</p>
+<p>src/main/java/hello/GreetingController.java</p>
+<pre><code><span class="hljs-keyword">package</span> hello;
+
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.RequestMapping;
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.RequestParam;
+<span class="hljs-keyword">import</span> org.springframework.web.bind.annotation.RestController;
+
+<span class="hljs-meta">@RestController</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">GreetingController</span> {
+
+    <span class="hljs-keyword">private</span> <span class="hljs-type">Integer</span> <span class="hljs-variable">counter</span> <span class="hljs-operator">=</span> <span class="hljs-number">1</span>;
+
+    <span class="hljs-meta">@RequestMapping("/greeting")</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-type">Greeting</span> <span class="hljs-title function_">greeting</span><span class="hljs-params">(<span class="hljs-meta">@RequestParam(value="name", defaultValue="World")</span> String name)</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Greeting</span>(++counter, <span class="hljs-string">"Hello, "</span> + name);
+    }
+
+}</code></pre><p>控制器使用了三个注解<code>@RestController</code>、<code>@RequestMapping</code>和<code>@RequestParam</code>。</p>
+<p><code>@RestController</code>声明控制器并返回JSON，是之前版本的<code>@ResponseBody</code>和<code>Controller</code>的结合。</p>
+<p><code>@RequestMapping</code>允许接收HTTP请求，后面的字符串即为参数，并调用<code>greeting()</code>方法。</p>
+<p><code>@RequestParam</code>为参数<code>String name</code>的注解，<code>value</code>指明使用请求的参数作为值，<code>defalultValue</code>为默认值。</p>
+<p>每次接收到来自<code>/greeting</code>的请求，都会执行<code>greeting()</code>方法，方法传入了<code>name</code>参数，方法参数受请求参数控制。没有请求参数则使用默认值。方法返回了<code>Greeting</code>对象，<code>id</code>递增，<code>name</code>为方法参数。程序会自动将对象转变为JSON进行输出。</p>
+<p>最后是执行类，用于启动服务：</p>
+<p>src/main/java/hello/Application.java</p>
+<pre><code><span class="hljs-keyword">package</span> hello;
+
+<span class="hljs-keyword">import</span> org.springframework.boot.SpringApplication;
+<span class="hljs-keyword">import</span> org.springframework.boot.autoconfigure.SpringBootApplication;
+
+<span class="hljs-meta">@SpringBootApplication</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">Application</span> {
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+        SpringApplication.run(Application.class, args);
+    }
+}</code></pre><p><code>@SpringBootApplication</code>是一个便捷的注解，包含了以下功能：</p>
+<ul>
+<li><code>@Configuration</code>标记类为bean。</li>
+<li><code>@EnableAutoConfiguration</code>通知Spring Boot开始加载环境变量配置、其它bean和属性配置。</li>
+<li>Sprint Boot会为Spring MVC应用自动添加<code>@EnableWebMvc</code>。</li>
+<li><code>@ComponentScan</code>通知Spring寻找hello包中的其它组件、配置、服务、控制器。</li>
+</ul>
+<p>这里使用<code>SpringApplication.run()</code>方法启动应用。</p>
+<h2>测试应用</h2>
+<p>访问 <code>http://localhost:8080/greeting</code> ，会看到页面有类似这样的输出：</p>
+<pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"content"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"Hello, World"</span><span class="hljs-punctuation">}</span></code></pre><p>刷新页面，<code>id</code>的值将变为<code>2</code>。</p>
+<p>访问 <code>http://localhost:8080/greeting?name=smallyu</code> ，页面输出：</p>
+<pre><code><span class="hljs-punctuation">{</span><span class="hljs-attr">"id"</span><span class="hljs-punctuation">:</span><span class="hljs-number">2</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"content"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"Hello, smallyu"</span><span class="hljs-punctuation">}</span></code></pre></div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/start-with-node.js/"><small>← 更早</small>Node.js起步</a><a href="/usualroad/context-in-react/"><small>更新 →</small>React中的Context</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

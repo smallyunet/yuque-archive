@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>JDBC与常用工具类 · smallyu 的语雀归档</title>
+<link rel="canonical" href="https://yuque.smallyu.net/usualroad/jdbc-and-common-tools/">
+<link rel="stylesheet" href="/style.css?v=1">
+
+</head><body id="top">
+<a class="skip" href="#content">跳到正文</a>
+<header class="mast"><a href="/">← smallyu 的语雀归档</a></header>
+<main id="content" class="reader"><article><h1>JDBC与常用工具类</h1><div class="meta"><a href="/usualroad/jdbc-and-common-tools/"><time datetime="2018-08-05">2018.08.05</time></a><a href="/?book=usualroad">寻常的路</a><span>有删改</span></div><div class="full"><h2>JDBC</h2>
+<h3>基本使用</h3>
+<p>JDBC操作数据库一般有这样几个步骤：</p>
+<ol>
+<li>加载驱动类</li>
+<li>获取数据库连接对象</li>
+<li>获取数据库操作对象（由连接对象生成）</li>
+<li>编写SQL语句</li>
+<li>使用操作对象执行语句</li>
+<li>对执行结果进行处理</li>
+<li>关闭各操作对象</li>
+</ol>
+<p>用代码来完整描述这一过程：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+    <span class="hljs-type">Connection</span> <span class="hljs-variable">conn</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+    <span class="hljs-type">Statement</span> <span class="hljs-variable">stmt</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+    <span class="hljs-keyword">try</span> {
+        Class.forName(<span class="hljs-string">"com.mysql.jdbc.Driver"</span>);	<span class="hljs-comment">// 1. 加载驱动类</span>
+        conn = DriverManager.getConnection(<span class="hljs-string">"jdbc:mysql://localhost:3306/jdbc"</span>, System.getenv(<span class="hljs-string">"DB_USER"</span>), System.getenv(<span class="hljs-string">"DB_PASSWORD"</span>));	<span class="hljs-comment">// 2. 获取数据库连接对象</span>
+        stmt = conn.createStatement();	<span class="hljs-comment">// 3. 获取数据库操作对象（由连接对象生成）</span>
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT * FROM user"</span>;	<span class="hljs-comment">// 4. 编写SQL语句</span>
+        <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> stmt.executeQuery(sql);	<span class="hljs-comment">// 5. 使用操作对象执行语句</span>
+        <span class="hljs-keyword">while</span> (rs.next()) {	<span class="hljs-comment">// 6. 对执行结果进行处理</span>
+            System.out.println(rs.getInt(<span class="hljs-number">1</span>) + <span class="hljs-string">" --- "</span> + rs.getString(<span class="hljs-number">2</span>));
+        }
+    } <span class="hljs-keyword">catch</span> (ClassNotFoundException e) {
+        e.printStackTrace();
+    } <span class="hljs-keyword">finally</span> {	<span class="hljs-comment">// 7. 关闭各操作对象</span>
+        stmt.close();
+        conn.close();
+    }
+}</code></pre><p>上面直接使用了Statement接口。<code>PreparedStatement</code>是Statement的子接口，属于预处理操作，会在调用时直接将SQL语句提交给数据库进行编译，得到的<code>PreparedStatement</code>句柄是预编译好的SQL语句。</p>
+<p>使用预编译的执行效率要比直接提交高，而且不会引起SQL注入的安全问题。</p>
+<h3>事务控制</h3>
+<p>JDBC实现事务控制，需要在添加批量操作<code>addBatch()</code>之前关闭事务的自动提交，并在执行事务的时候，手动提交。</p>
+<pre><code>conn.setAutoCommit(<span class="hljs-literal">false</span>);	<span class="hljs-comment">// 关闭事务的自动提交</span>
+conn.commit();	<span class="hljs-comment">// 手动提交事务</span></code></pre><h3>数据库连接池</h3>
+<p>为避免每次访问数据库都重新建立和释放连接，使用数据库连接池来负责管理数据库连接，当池中有多余连接，则使用池中已有的连接对象。</p>
+<p>如果要自己简单实现连接池，可以使用列表来储存连接对象，当需要时返回存在的资源即可。</p>
+<h3>从文件读取配置</h3>
+<p>配置文件和JDBC并没有必然的联系。</p>
+<p>在资源目录下新建任意文件，文件后缀不限，内容为：</p>
+<pre><code>driver=com.mysql.jdbc.Driver
+url=jdbc:mysql://localhost:3306/jdbc
+username=EXAMPLE_USER
+password=EXAMPLE_PASSWORD</code></pre><p>在JAVA中获取配置：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> IOException {
+    <span class="hljs-type">Properties</span> <span class="hljs-variable">prop</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Properties</span>();	<span class="hljs-comment">// 获取属性操作对象</span>
+    prop.load(<span class="hljs-keyword">new</span> <span class="hljs-title class_">FileInputStream</span>(<span class="hljs-string">"src/abc.p"</span>));	<span class="hljs-comment">// 加载属性文件，文件名任意</span>
+
+    <span class="hljs-type">String</span> <span class="hljs-variable">driver</span> <span class="hljs-operator">=</span> prop.getProperty(<span class="hljs-string">"driver"</span>);	<span class="hljs-comment">// 获取属性值</span>
+    <span class="hljs-type">String</span> <span class="hljs-variable">url</span> <span class="hljs-operator">=</span> prop.getProperty(<span class="hljs-string">"url"</span>);
+    <span class="hljs-type">String</span> <span class="hljs-variable">username</span> <span class="hljs-operator">=</span> prop.getProperty(<span class="hljs-string">"username"</span>);
+    <span class="hljs-type">String</span> <span class="hljs-variable">password</span> <span class="hljs-operator">=</span> prop.getProperty(<span class="hljs-string">"password"</span>);
+
+    System.out.println(driver);	<span class="hljs-comment">// 打印属性值</span>
+    System.out.println(url);
+
+}</code></pre><p>通过这样的方式，可结合到JDBC中，将配置与执行过程分离。</p>
+<p>另外<code>ResourceBundle</code>对象也可用于读取配置文件，其要求文件后缀名为<code>.properties</code>，然后这样来取值：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> {
+     <span class="hljs-type">ResourceBundle</span> <span class="hljs-variable">bundle</span> <span class="hljs-operator">=</span> ResourceBundle.getBundle(<span class="hljs-string">"db"</span>);	<span class="hljs-comment">// 获取操作对象</span>
+     <span class="hljs-type">String</span> <span class="hljs-variable">driver</span> <span class="hljs-operator">=</span> bundle.getString(<span class="hljs-string">"driver"</span>);	<span class="hljs-comment">// 获取属性值</span>
+
+     System.out.println(driver);	<span class="hljs-comment">// 打印</span>
+ }</code></pre><h2>DBCP</h2>
+<p><a href="https://commons.apache.org/proper/commons-dbcp/index.html" rel="noopener noreferrer">DBCP</a>是一个提供数据库连接池的工具类，这里使用的版本是2.5.0。使用DBCP需要依赖<a href="https://commons.apache.org/proper/commons-pool/index.html" rel="noopener noreferrer">Pool</a>和<a href="https://commons.apache.org/proper/commons-logging/index.html" rel="noopener noreferrer">Logging</a>，它们都是Apache Commons系列的组件。</p>
+<p>这是一个没有使用DBCP的例子，仅仅使用到了标准JDBC的API：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+    <span class="hljs-type">DataSource</span> <span class="hljs-variable">dataSource</span> <span class="hljs-operator">=</span> setupDataSource(<span class="hljs-string">"jdbc:mysql://localhost:3306/jdbc?user=EXAMPLE_USER&amp;password=EXAMPLE_PASSWORD"</span>);	<span class="hljs-comment">// 获取资源对象</span>
+
+    <span class="hljs-type">Connection</span> <span class="hljs-variable">conn</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+    <span class="hljs-type">Statement</span> <span class="hljs-variable">stmt</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+    <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rset</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+
+    <span class="hljs-keyword">try</span> {
+        conn = dataSource.getConnection();	<span class="hljs-comment">// 通过资源对象获取连接</span>
+        stmt = conn.createStatement();
+        rset = stmt.executeQuery(<span class="hljs-string">"SELECT * FROM user"</span>);
+        <span class="hljs-keyword">while</span> (rset.next()) {
+            System.out.println(rset.getInt(<span class="hljs-number">1</span>) + <span class="hljs-string">" --- "</span> + rset.getString(<span class="hljs-number">2</span>));
+        }
+    } <span class="hljs-keyword">finally</span> {
+        rset.close();
+        stmt.close();
+        conn.close();
+    }
+}
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">DataSource</span> <span class="hljs-title function_">setupDataSource</span><span class="hljs-params">(String connectURI)</span> {
+    <span class="hljs-type">BasicDataSource</span> <span class="hljs-variable">ds</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BasicDataSource</span>();	<span class="hljs-comment">// 新建资源对象</span>
+    ds.setDriverClassName(<span class="hljs-string">"com.mysql.jdbc.Driver"</span>);	<span class="hljs-comment">// 加载驱动</span>
+    ds.setUrl(connectURI);	<span class="hljs-comment">// 配置URI</span>
+    <span class="hljs-keyword">return</span> ds;
+}</code></pre><p>接下来通过DBCP提供的连接池完成上面的操作，与例子不同的只是<code>setupDataSource()</code>方法，因为是从资源对象中获取连接，现在加入了连接池进行管理：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">DataSource</span> <span class="hljs-title function_">setupDataSource</span><span class="hljs-params">(String connectURI)</span> {
+    <span class="hljs-type">ConnectionFactory</span> <span class="hljs-variable">connectionFactory</span>
+        <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">DriverManagerConnectionFactory</span>(connectURI, <span class="hljs-literal">null</span>);	<span class="hljs-comment">// 获取连接对象</span>
+    <span class="hljs-type">PoolableConnectionFactory</span> <span class="hljs-variable">poolableConnectionFactory</span>
+        <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">PoolableConnectionFactory</span>(connectionFactory, <span class="hljs-literal">null</span>);	<span class="hljs-comment">// 连接池中可获取的连接对象</span>
+    <span class="hljs-type">ObjectPool</span>&lt;PoolableConnection&gt; <span class="hljs-variable">connectionPool</span>
+        <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">GenericObjectPool</span>&lt;PoolableConnection&gt;(poolableConnectionFactory);	<span class="hljs-comment">// 用以储存真实的连接对象</span>
+    poolableConnectionFactory.setPool(connectionPool);	<span class="hljs-comment">// 设置连接池属性</span>
+    <span class="hljs-type">PoolingDataSource</span>&lt;PoolableConnection&gt; <span class="hljs-variable">dataSource</span>
+        <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">PoolingDataSource</span>(connectionPool);	<span class="hljs-comment">// 从连接池中获取连接</span>
+    <span class="hljs-keyword">return</span> dataSource;	<span class="hljs-comment">// 返回</span>
+}</code></pre><p>官方提供的<a href="https://git-wip-us.apache.org/repos/asf?p=commons-dbcp.git;a=tree;f=doc;hb=HEAD" rel="noopener noreferrer">示例</a>中还包含了驱动池的示例。</p>
+<h2>C3P0</h2>
+<p><a href="https://www.mchange.com/projects/c3p0/" rel="noopener noreferrer">C3P0</a>是另一个数据库连接池工具类，下面的例子简单使用了C3P0：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> PropertyVetoException, SQLException {
+    <span class="hljs-type">ComboPooledDataSource</span> <span class="hljs-variable">cpds</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ComboPooledDataSource</span>();	<span class="hljs-comment">// 获取连接池操作对象</span>
+
+    cpds.setDriverClass( <span class="hljs-string">"com.mysql.jdbc.Driver"</span> );	<span class="hljs-comment">// 设置属性</span>
+    cpds.setJdbcUrl( <span class="hljs-string">"jdbc:mysql://localhost:3306/jdbc"</span> );
+    cpds.setUser(System.getenv(<span class="hljs-string">"DB_USER"</span>));
+    cpds.setPassword(System.getenv(<span class="hljs-string">"DB_PASSWORD"</span>));
+
+    <span class="hljs-type">Connection</span> <span class="hljs-variable">conn</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+    <span class="hljs-type">Statement</span> <span class="hljs-variable">stmt</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+    <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rset</span> <span class="hljs-operator">=</span> <span class="hljs-literal">null</span>;
+
+    <span class="hljs-keyword">try</span> {
+        conn = cpds.getConnection();	<span class="hljs-comment">// 从连接池获取连接对象</span>
+        stmt = conn.createStatement();
+        rset = stmt.executeQuery(<span class="hljs-string">"SELECT * FROM user"</span>);
+        <span class="hljs-keyword">while</span> (rset.next()) {
+            System.out.println(rset.getInt(<span class="hljs-number">1</span>) + <span class="hljs-string">" --- "</span> + rset.getString(<span class="hljs-number">2</span>));
+        }
+    } <span class="hljs-keyword">catch</span> (SQLException e) {
+        e.printStackTrace();
+    } <span class="hljs-keyword">finally</span> {
+        rset.close();
+        stmt.close();
+        conn.close();
+        cpds.close();
+    }
+}</code></pre><p>和DBCP相比，C3P0在使用上更加简洁明了。</p>
+<h2>DbUtils</h2>
+<p><a href="https://commons.apache.org/proper/commons-dbutils/" rel="noopener noreferrer">DbUtils</a>也是Apache Commons系列的组件之一，是一个数据库操作的工具类，比较常用的是其提供的<code>QueryRunner</code>对象：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+    <span class="hljs-comment">// 获取资源对象</span>
+    <span class="hljs-type">BasicDataSource</span> <span class="hljs-variable">ds</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BasicDataSource</span>();
+    ds.setDriverClassName(<span class="hljs-string">"com.mysql.jdbc.Driver"</span>);
+    ds.setUrl(<span class="hljs-string">"jdbc:mysql://localhost:3306/jdbc?user=EXAMPLE_USER&amp;password=EXAMPLE_PASSWORD"</span>);
+
+    <span class="hljs-comment">// 创建QueryRunner对象，由Dbutils提供</span>
+    <span class="hljs-type">QueryRunner</span> <span class="hljs-variable">run</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">QueryRunner</span>(ds);
+
+	<span class="hljs-comment">// 执行SQL语句</span>
+    run.query(<span class="hljs-string">"SELECT * FROM user"</span>, rs -&gt; {
+        <span class="hljs-keyword">while</span>(rs.next()) {
+            System.out.println(rs.getInt(<span class="hljs-number">1</span>) + <span class="hljs-string">" --- "</span> + rs.getString(<span class="hljs-number">2</span>));
+        }
+        <span class="hljs-keyword">return</span> rs;
+    });
+}</code></pre><p>因为创建<code>QueryRunner</code>对象需要使用<code>BasicDataSource</code>，所以要先获取资源对象。</p>
+<p><code>QueryRunner</code>对象的<code>query</code>方法，第一个参数是SQL语句，第二个参数是匿名类。上面的示例中使用了lambda表达式，直接打印出查询结果。rs的类型即为sql包中的<code>ResultSet</code>。</p>
+<p>下面是官网提供的示例，直接使用匿名类，打印出了数据库中第一行的所有字段：</p>
+<pre><code><span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+    <span class="hljs-comment">// 匿名类</span>
+    <span class="hljs-type">ResultSetHandler</span>&lt;Object[]&gt;  <span class="hljs-variable">h</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ResultSetHandler</span>&lt;Object[]&gt;() {
+        <span class="hljs-meta">@Override</span>
+        <span class="hljs-keyword">public</span> <span class="hljs-type">Object</span>[] <span class="hljs-title function_">handle</span><span class="hljs-params">(ResultSet rs)</span> <span class="hljs-keyword">throws</span> SQLException {
+            <span class="hljs-keyword">if</span> (!rs.next()) {	<span class="hljs-comment">// 判空</span>
+                <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+            }
+            <span class="hljs-type">ResultSetMetaData</span> <span class="hljs-variable">meta</span> <span class="hljs-operator">=</span> rs.getMetaData();
+            <span class="hljs-type">int</span> <span class="hljs-variable">cols</span> <span class="hljs-operator">=</span> meta.getColumnCount();	<span class="hljs-comment">// 获取字段列数</span>
+            <span class="hljs-type">Object</span>[] <span class="hljs-variable">result</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Object</span>[cols];	<span class="hljs-comment">// 声明结果集</span>
+
+            <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> <span class="hljs-variable">i</span> <span class="hljs-operator">=</span> <span class="hljs-number">0</span>; i &lt; cols; i++) {	<span class="hljs-comment">// 循环写入</span>
+                result[i] = rs.getObject(i + <span class="hljs-number">1</span>);
+            }
+
+            <span class="hljs-keyword">return</span> result;	<span class="hljs-comment">// 返回</span>
+        }
+    };
+
+   	<span class="hljs-comment">// 获取资源对象</span>
+    <span class="hljs-type">BasicDataSource</span> <span class="hljs-variable">ds</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BasicDataSource</span>();
+    ds.setDriverClassName(<span class="hljs-string">"com.mysql.jdbc.Driver"</span>);
+    ds.setUrl(<span class="hljs-string">"jdbc:mysql://localhost:3306/jdbc?user=EXAMPLE_USER&amp;password=EXAMPLE_PASSWORD"</span>);
+
+    <span class="hljs-type">QueryRunner</span> <span class="hljs-variable">run</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">QueryRunner</span>(ds);	<span class="hljs-comment">// 查询对象</span>
+
+    <span class="hljs-type">Object</span>[] <span class="hljs-variable">result</span> <span class="hljs-operator">=</span> run.query(<span class="hljs-string">"SELECT * FROM user"</span>, h);	<span class="hljs-comment">// 第二个参数传入匿名类</span>
+
+    <span class="hljs-keyword">for</span> (Object o : result) {	<span class="hljs-comment">// 打印结果集</span>
+        System.out.println(o);
+    }
+}</code></pre><p><code>QueryRunner</code>使得结果集高度可定制，可用来处理比较复杂的返回结果，将其封装为自定义的对象类型。</p>
+</div></article>
+ <nav class="neighbors" aria-label="同一知识库"><a href="/usualroad/mongodb-basics-and-usage-overview/"><small>← 更早</small>MongoDB基础与使用概述</a><a href="/usualroad/start-to-use-react-router/"><small>更新 →</small>开始使用React Router</a></nav></main>
+<footer><a href="https://github.com/smallyunet/yuque-archive">GitHub ↗</a><a href="#top">回到顶部 ↑</a></footer>
+</body></html>
